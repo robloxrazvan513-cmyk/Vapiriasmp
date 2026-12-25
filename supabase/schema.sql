@@ -139,3 +139,8 @@ create trigger audit_announcements after insert or update or delete on public.an
 create trigger audit_bans after insert or update or delete on public.bans for each row execute function private.audit_staff_changes();
 create trigger audit_seasons after insert or update or delete on public.seasons for each row execute function private.audit_staff_changes();
 create trigger audit_registration_codes after insert or update or delete on public.registration_codes for each row execute function private.audit_staff_changes();
+
+create trigger audit_daily_claims after insert or update or delete on public.daily_claims for each row execute function private.audit_staff_changes();
+create trigger audit_polls after insert or update or delete on public.polls for each row execute function private.audit_staff_changes();
+create trigger audit_gallery_albums after insert or update or delete on public.gallery_albums for each row execute function private.audit_staff_changes();
+create trigger audit_gallery_images after insert or update or delete on public.gallery_images for each row execute function private.audit_staff_changes();
