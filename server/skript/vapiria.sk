@@ -1,5 +1,6 @@
-# Vapiria SMP — Skript starter (Paper/Purpur, install Skript from Aternos Content).
-# Commands here are local server commands only. Website sync/whitelist automation is NOT enabled yet.
+# Vapiria SMP — Skript starter for Paper/Purpur.
+# Install Skript from Aternos Content first. Reload with /sk reload vapiria.
+# This script stores local duel/cooldown data in Skript variables; it is NOT synced to the website yet.
 options:
   server-name: Vapiria SMP
   server-ip: Vapiriasmp.aternos.me
@@ -14,6 +15,11 @@ command /regulament:
   trigger:
     send "&bRegulament Vapiria SMP:" to player
     send "&f{@rules}" to player
+
+command /bans:
+  trigger:
+    send "&7Lista banurilor este administrata de pluginul de ban instalat pe server." to player
+    send "&7Integrarea LiteBans nu este configurata inca." to player
 
 command /locuri:
   trigger:
@@ -36,17 +42,119 @@ command /pvp [<text>]:
     else:
       send "&7Folosire: /pvp on sau /pvp off" to player
 
+on damage of player:
+  attacker is a player
+  if {vapiria.duel::%uuid of victim%} is set:
+    if {vapiria.duel::%uuid of attacker%} is not uuid of victim:
+      cancel event
+  else:
+    if {vapiria.pvp::%uuid of victim%} is false:
+      cancel event
+    if {vapiria.pvp::%uuid of attacker%} is false:
+      cancel event
+
+command /duel [<text>]:
+  trigger:
+    if arg-1 is not set:
+      send "&7Folosire: /duel Nume, /duel accept sau /duel deny" to player
+      stop
+    if arg-1 is "accept":
+      if {vapiria.duel.invite::%uuid of player%} is not set:
+        send "&cNu ai nicio invitatie activa." to player
+        stop
+      set {_name} to {vapiria.duel.invite::%uuid of player%}
+      set {_challenger} to player named {_name}
+      if {_challenger} is not online:
+        delete {vapiria.duel.invite::%uuid of player%}
+        send "&cInvitatia a expirat." to player
+        stop
+      if {vapiria.duel::%uuid of player%} is set:
+        send "&cEsti deja intr-un duel." to player
+        stop
+      if {vapiria.duel::%uuid of {_challenger}%} is set:
+        send "&cProvocatorul este deja intr-un duel." to player
+        stop
+      delete {vapiria.duel.invite::%uuid of player%}
+      set {vapiria.duel::%uuid of player%} to uuid of {_challenger}
+      set {vapiria.duel::%uuid of {_challenger}%} to uuid of player
+      set {vapiria.pvp::%uuid of player%} to true
+      set {vapiria.pvp::%uuid of {_challenger}%} to true
+      broadcast "&b[Duel] &f%name of player% &7a acceptat duelul cu &f%name of {_challenger}%&7!"
+      send "&7Duelul incepe. PvP nu poate fi oprit pana la final." to player
+      send "&7Duelul incepe. PvP nu poate fi oprit pana la final." to {_challenger}
+      stop
+    if arg-1 is "deny":
+      if {vapiria.duel.invite::%uuid of player%} is not set:
+        send "&cNu ai nicio invitatie activa." to player
+        stop
+      set {_name} to {vapiria.duel.invite::%uuid of player%}
+      delete {vapiria.duel.invite::%uuid of player%}
+      set {_challenger} to player named {_name}
+      send "&cAi refuzat invitatia." to player
+      if {_challenger} is online:
+        send "&c%name of player% a refuzat duelul." to {_challenger}
+      stop
+    set {_target} to player named arg-1
+    if {_target} is not online:
+      send "&cJucatorul nu este online." to player
+      stop
+    if {_target} is player:
+      send "&cNu te poti provoca singur." to player
+      stop
+    if {vapiria.duel::%uuid of player%} is set:
+      send "&cEsti deja intr-un duel." to player
+      stop
+    if {vapiria.duel::%uuid of {_target}%} is set:
+      send "&cJucatorul este deja intr-un duel." to player
+      stop
+    set {vapiria.duel.invite::%uuid of {_target}%} to name of player
+    send "&aInvitatie trimisa catre %name of {_target}%." to player
+    send "&b%name of player% &fte-a provocat la duel. Scrie &a/duel accept &fsau &c/duel deny&f." to {_target}
+    wait 60 seconds
+    if {vapiria.duel.invite::%uuid of {_target}%} is name of player:
+      delete {vapiria.duel.invite::%uuid of {_target}%}
+      if {_target} is online:
+        send "&7Invitatia de duel a expirat." to {_target}
+      if player is online:
+        send "&7Invitatia de duel a expirat." to player
+
+on death of player:
+  if attacker is a player:
+    if {vapiria.duel::%uuid of victim%} is uuid of attacker:
+      delete {vapiria.duel::%uuid of victim%}
+      delete {vapiria.duel::%uuid of attacker%}
+      broadcast "&b[Duel] &f%name of attacker% &7a castigat duelul impotriva lui &f%name of victim%&7!"
+
+on quit:
+  if {vapiria.duel::%uuid of player%} is set:
+    loop all players:
+      if uuid of loop-player is {vapiria.duel::%uuid of player%}:
+        delete {vapiria.duel::%uuid of loop-player%}
+        send "&aAi castigat duelul deoarece adversarul a iesit." to loop-player
+    delete {vapiria.duel::%uuid of player%}
+  delete {vapiria.duel.invite::%uuid of player%}
+
 command /tier:
   trigger:
-    send "&bTier-urile Vapiria vor fi afisate dupa conectarea bazei de date." to player
+    send "&bTier-urile Vapiria: &fHT1–HT6 si LT1–LT6." to player
+    send "&7Tier-ul tau va aparea dupa configurarea clasamentului verificat." to player
 
 command /top [<text>]:
   trigger:
-    send "&bClasamentele online necesita bridge-ul securizat catre site; nu sunt simulate." to player
+    send "&bClasamentele publice necesita conectarea bridge-ului site-server." to player
+    send "&7Categorii planificate: mace, sword, tnt, general, topzi." to player
 
 command /cadou:
   trigger:
-    send "&bCadoul zilnic va fi activat dupa implementarea verificarii server-side 24h." to player
+    if {vapiria.gift.last::%uuid of player%} is set:
+      if difference between now and {vapiria.gift.last::%uuid of player%} is less than 24 hours:
+        set {_left} to 24 hours - difference between now and {vapiria.gift.last::%uuid of player%}
+        send "&eAi revendicat deja cadoul. Mai asteapta %{_left}%." to player
+        stop
+    set {vapiria.gift.last::%uuid of player%} to now
+    give 3 emeralds to player
+    send "&aAi primit cadoul zilnic: &f3 emeralds&a!" to player
 
-# TODO phase 2: invitation/accept/deny duel state machine, persistent cooldown, reward queue,
-# staff audit and authenticated API bridge. Do not use a Supabase service key in this file.
+# TODO: Staff permission commands, tier points and category leaderboards,
+# persistent offline reward queue, LiteBans integration, push notices and authenticated site API.
+# Never add a Supabase service key or other secret to this file.
