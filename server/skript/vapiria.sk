@@ -1,0 +1,52 @@
+# Vapiria SMP — Skript starter (Paper/Purpur, install Skript from Aternos Content).
+# Commands here are local server commands only. Website sync/whitelist automation is NOT enabled yet.
+options:
+  server-name: Vapiria SMP
+  server-ip: Vapiriasmp.aternos.me
+  rules: Respecta jucatorii. Fara cheat, xray, grief sau spam. Respecta staff-ul.
+
+command /smp:
+  trigger:
+    send "&8[&bVapiria SMP&8] &fBine ai venit pe &b{@server-name}&f!" to player
+    send "&7IP: &b{@server-ip}" to player
+
+command /regulament:
+  trigger:
+    send "&bRegulament Vapiria SMP:" to player
+    send "&f{@rules}" to player
+
+command /locuri:
+  trigger:
+    send "&bJucatori online: &f%number of all players%" to player
+
+command /pvp [<text>]:
+  trigger:
+    if arg-1 is "on":
+      if {vapiria.duel::%uuid of player%} is set:
+        send "&cNu poti schimba PvP in timpul unui duel!" to player
+        stop
+      set {vapiria.pvp::%uuid of player%} to true
+      send "&aPvP activat." to player
+    else if arg-1 is "off":
+      if {vapiria.duel::%uuid of player%} is set:
+        send "&cNu poti dezactiva PvP in timpul unui duel!" to player
+        stop
+      set {vapiria.pvp::%uuid of player%} to false
+      send "&cPvP dezactivat." to player
+    else:
+      send "&7Folosire: /pvp on sau /pvp off" to player
+
+command /tier:
+  trigger:
+    send "&bTier-urile Vapiria vor fi afisate dupa conectarea bazei de date." to player
+
+command /top [<text>]:
+  trigger:
+    send "&bClasamentele online necesita bridge-ul securizat catre site; nu sunt simulate." to player
+
+command /cadou:
+  trigger:
+    send "&bCadoul zilnic va fi activat dupa implementarea verificarii server-side 24h." to player
+
+# TODO phase 2: invitation/accept/deny duel state machine, persistent cooldown, reward queue,
+# staff audit and authenticated API bridge. Do not use a Supabase service key in this file.
