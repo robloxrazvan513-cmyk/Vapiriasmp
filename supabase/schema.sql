@@ -61,9 +61,9 @@ create policy "audit visible to staff" on public.staff_audit_log for select to a
 
 -- Codes are generated only by the founder. The plaintext is returned once; only its SHA-256 hash is stored.
 create or replace function public.create_registration_code(p_expires_at timestamptz default null) returns text language plpgsql security definer set search_path='' as $$
-declare raw_code text := upper(encode(gen_random_bytes(6),'hex')); begin
+declare raw_code text := upper(encode(public.gen_random_bytes(6),'hex')); begin
  if auth.uid() is null or not private.is_founder() then raise exception 'founder only'; end if;
- insert into public.registration_codes(code_hash,created_by,expires_at) values(encode(digest(raw_code,'sha256'),'hex'),auth.uid(),p_expires_at);
+ insert into public.registration_codes(code_hash,created_by,expires_at) values(encode(public.digest(raw_code,'sha256'),'hex'),auth.uid(),p_expires_at);
  insert into public.staff_audit_log(actor,action,target) values(auth.uid(),'registration_code.created','new code');
  return raw_code;
 end; $$;
@@ -76,7 +76,7 @@ declare new_id uuid; c public.registration_codes%rowtype;
 begin
  if auth.uid() is null then raise exception 'authentication required'; end if;
  if p_minecraft_name !~ '^[A-Za-z0-9_]{3,16}$' then raise exception 'invalid Minecraft name'; end if;
- select * into c from public.registration_codes where code_hash=encode(digest(upper(trim(p_code)),'sha256'),'hex') and used_by is null and revoked_at is null and (expires_at is null or expires_at>now()) for update;
+ select * into c from public.registration_codes where code_hash=encode(public.digest(upper(trim(p_code)),'sha256'),'hex') and used_by is null and revoked_at is null and (expires_at is null or expires_at>now()) for update;
  if not found then raise exception 'invalid, expired, or already used code'; end if;
  update public.registration_codes set used_by=auth.uid() where id=c.id;
  insert into public.profiles(id,minecraft_name) values(auth.uid(),p_minecraft_name) on conflict(id) do update set minecraft_name=excluded.minecraft_name;
@@ -85,3 +85,55 @@ begin
 end; $$;
 revoke all on function public.submit_whitelist_request(text,text) from public,anon;
 grant execute on function public.submit_whitelist_request(text,text) to authenticated;
+
+
+-- Explicit API grants; RLS still controls which rows can be read or changed.
+grant select on public.profiles, public.seasons, public.player_stats, public.announcements,
+  public.polls, public.gallery_albums, public.gallery_images to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.staff_roles, public.seasons,
+  public.registration_codes, public.whitelist_requests, public.player_stats,
+  public.announcements, public.staff_audit_log, public.daily_claims, public.bans,
+  public.polls, public.poll_votes, public.gallery_albums, public.gallery_images to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+-- Public gallery reads; only staff may upload, replace, or delete gallery media.
+insert into storage.buckets (id, name, public)
+values ('vapiria-gallery', 'vapiria-gallery', true)
+on conflict (id) do update set public = true;
+create policy "Vapiria gallery public reads" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'vapiria-gallery');
+create policy "Vapiria staff uploads gallery" on storage.objects
+  for insert to authenticated with check (bucket_id = 'vapiria-gallery' and private.is_staff());
+create policy "Vapiria staff updates gallery" on storage.objects
+  for update to authenticated using (bucket_id = 'vapiria-gallery' and private.is_staff())
+  with check (bucket_id = 'vapiria-gallery' and private.is_staff());
+create policy "Vapiria staff deletes gallery" on storage.objects
+  for delete to authenticated using (bucket_id = 'vapiria-gallery' and private.is_staff());
+
+-- Automatically record staff-managed changes. The audit table is not client-writable.
+create or replace function private.audit_staff_changes() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare actor_id uuid := auth.uid();
+begin
+  if actor_id is not null then
+    insert into public.staff_audit_log(actor, action, target, details)
+    values (
+      actor_id,
+      tg_table_name || '.' || lower(tg_op),
+      coalesce(to_jsonb(new)->>'id', to_jsonb(new)->>'user_id', to_jsonb(old)->>'id', to_jsonb(old)->>'user_id'),
+      jsonb_build_object('before', case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) else null end,
+                         'after', case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) else null end)
+    );
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end; $$;
+revoke all on function private.audit_staff_changes() from public, anon, authenticated;
+create trigger audit_staff_roles after insert or update or delete on public.staff_roles for each row execute function private.audit_staff_changes();
+create trigger audit_player_stats after insert or update or delete on public.player_stats for each row execute function private.audit_staff_changes();
+create trigger audit_whitelist after update on public.whitelist_requests for each row execute function private.audit_staff_changes();
+create trigger audit_announcements after insert or update or delete on public.announcements for each row execute function private.audit_staff_changes();
+create trigger audit_bans after insert or update or delete on public.bans for each row execute function private.audit_staff_changes();
+create trigger audit_seasons after insert or update or delete on public.seasons for each row execute function private.audit_staff_changes();
+create trigger audit_registration_codes after insert or update or delete on public.registration_codes for each row execute function private.audit_staff_changes();
