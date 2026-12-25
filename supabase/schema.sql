@@ -1,5 +1,8 @@
 -- Vapiria SMP schema v1.1. Run once in Supabase SQL Editor.
 create schema if not exists private;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+alter extension pgcrypto set schema extensions;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
 
