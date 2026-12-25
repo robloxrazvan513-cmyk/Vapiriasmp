@@ -1,5 +1,4 @@
 -- Vapiria SMP schema v1.1. Run once in Supabase SQL Editor.
-create extension if not exists pgcrypto;
 create schema if not exists private;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
@@ -61,9 +60,9 @@ create policy "audit visible to staff" on public.staff_audit_log for select to a
 
 -- Codes are generated only by the founder. The plaintext is returned once; only its SHA-256 hash is stored.
 create or replace function public.create_registration_code(p_expires_at timestamptz default null) returns text language plpgsql security definer set search_path='' as $$
-declare raw_code text := upper(encode(public.gen_random_bytes(6),'hex')); begin
+declare raw_code text := upper(replace(gen_random_uuid()::text,'-','')); begin
  if auth.uid() is null or not private.is_founder() then raise exception 'founder only'; end if;
- insert into public.registration_codes(code_hash,created_by,expires_at) values(encode(public.digest(raw_code,'sha256'),'hex'),auth.uid(),p_expires_at);
+ insert into public.registration_codes(code_hash,created_by,expires_at) values(encode(md5(raw_code),'hex'),auth.uid(),p_expires_at);
  insert into public.staff_audit_log(actor,action,target) values(auth.uid(),'registration_code.created','new code');
  return raw_code;
 end; $$;
@@ -76,7 +75,7 @@ declare new_id uuid; c public.registration_codes%rowtype;
 begin
  if auth.uid() is null then raise exception 'authentication required'; end if;
  if p_minecraft_name !~ '^[A-Za-z0-9_]{3,16}$' then raise exception 'invalid Minecraft name'; end if;
- select * into c from public.registration_codes where code_hash=encode(public.digest(upper(trim(p_code)),'sha256'),'hex') and used_by is null and revoked_at is null and (expires_at is null or expires_at>now()) for update;
+ select * into c from public.registration_codes where code_hash=encode(md5(upper(trim(p_code))),'hex') and used_by is null and revoked_at is null and (expires_at is null or expires_at>now()) for update;
  if not found then raise exception 'invalid, expired, or already used code'; end if;
  update public.registration_codes set used_by=auth.uid() where id=c.id;
  insert into public.profiles(id,minecraft_name) values(auth.uid(),p_minecraft_name) on conflict(id) do update set minecraft_name=excluded.minecraft_name;
@@ -95,7 +94,7 @@ grant select, insert, update, delete on public.staff_roles, public.seasons,
   public.registration_codes, public.whitelist_requests, public.player_stats,
   public.announcements, public.staff_audit_log, public.daily_claims, public.bans,
   public.polls, public.poll_votes, public.gallery_albums, public.gallery_images to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
+grant usage, select on sequence public.profiles_registration_number_seq to authenticated;
 
 -- Public gallery reads; only staff may upload, replace, or delete gallery media.
 insert into storage.buckets (id, name, public)
