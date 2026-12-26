@@ -381,7 +381,15 @@ async function loadAdminTrials(){
  const {data,error}=await supabase.from("pvp_trials").select("id,minecraft_name,category,requested_tier,proof,status,created_at,score,review_notes").order("created_at",{ascending:false}).limit(50);
  if(error){host.textContent="Nu s-au putut încărca testele: "+error.message;return;}
  const pending=(data||[]).filter(t=>t.status==="pending");
- host.innerHTML=pending.length?pending.map(t=>'<article class="request-row"><div><b>'+esc(t.minecraft_name)+' · '+esc(t.category.toUpperCase())+' · '+esc(t.requested_tier)+'</b><small>Trimis: '+new Date(t.created_at).toLocaleString("ro-RO")+'</small><p>'+esc(t.proof||"Fără dovadă atașată")+'</p><small>Scor minim: '+tierScoreMinimum[t.requested_tier]+'/100</small></div><div class="request-actions"><button type="button" data-trial-review="approve" data-id="'+t.id+'">Aprobă</button><button type="button" data-trial-review="reject" data-id="'+t.id+'">Respinge</button></div></article>').join(""):"Nu există teste în așteptare.";
+ host.innerHTML=pending.length?pending.map(t=>'<article class="request-row"><div><b>'+esc(t.minecraft_name)+' · '+esc(t.category.toUpperCase())+' · '+esc(t.requested_tier)+'</b><small>Trimis: '+new Date(t.created_at).toLocaleString("ro-RO")+'</small><p>'+esc(t.proof||"Fără dovadă atașată")+'</p><small>Scor minim: '+tierScoreMinimum[t.requested_tier]+'/100</small></div><div class="request-actions"><button type="button" data-trial-review="approve" data-id="'+t.id+'">Aprobă</button><button type="button" data-trial-review="reject" data-id="'+t.id+'">Respinge</button><button type="button" data-trial-delete="1" data-id="'+t.id+'">Șterge</button></div></article>').join(""):"Nu există teste în așteptare.";
+ host.querySelectorAll("[data-trial-delete]").forEach(b=>b.addEventListener("click",async()=>{
+  const trial=pending.find(t=>t.id===b.dataset.id);if(!trial)return;
+  if(!confirm("Ștergi definitiv cererea de test pentru "+trial.minecraft_name+"?"))return;
+  b.disabled=true;
+  const {error:deleteError}=await supabase.from("pvp_trials").delete().eq("id",trial.id);
+  if(deleteError){alert("Cererea nu a putut fi ștearsă: "+deleteError.message);b.disabled=false;return;}
+  await loadAdminTrials();
+ }));
  host.querySelectorAll("[data-trial-review]").forEach(b=>b.addEventListener("click",async()=>{
   const trial=pending.find(t=>t.id===b.dataset.id);if(!trial)return;
   const approve=b.dataset.trialReview==="approve";
