@@ -216,7 +216,8 @@ $("create-mute")?.addEventListener("click",async()=>{
  $("mute-msg").textContent=error?"Eroare: "+error.message:"Mute-ul a fost înregistrat în istoricul site-ului.";
  if(!error){$("mute-player").value="";$("mute-reason").value="";$("mute-until").value="";if($("sanction-search-name").value.trim().toLowerCase()===minecraft_name.toLowerCase())await searchPlayerSanctions();}
 });
-\n// Website ban management. This records sanctions in Supabase; it does not yet
+
+// Website ban management. This records sanctions in Supabase; it does not yet
 // enforce bans inside Aternos until a server-side bridge/plugin is installed.
 async function loadAdminBans(){
  const host=$("admin-bans"); if(!host||!staffRole)return;
