@@ -1,11 +1,30 @@
-# VAPIRIA SMP - fragment pentru plugins/TAB/config.yml
-# Nu inlocui tot config.yml cu acest fisier.
-# Integreaza aceste sectiuni in config.yml existent.
+# VAPIRIA SMP - configurare TAB pentru iconitele HT/LT
+# Copiaza aceste sectiuni in plugins/TAB/config.yml.
+# NU inlocui tot config.yml: pastreaza restul setarilor pluginului TAB.
 
+# Permite afisarea prefixului setat de Skript/comanda /tab in lista TAB.
 tablist-name-formatting:
   enabled: true
   disable-condition: '%world%=disabledworld'
 
+# Necesar pentru formatul MiniMessage <font:vapiria:tiers>...</font>.
 components:
   minimessage-support: true
   disable-shadow-for-heads: true
+
+# Pastreaza activ daca vrei echipele TAB pentru sortare si nametag-uri.
+scoreboard-teams:
+  enabled: true
+
+# TEST MANUAL - ruleaza din consola serverului:
+# tab player Razvan72e tabprefix "<font:vapiria:tiers></font> "
+# Apoi: tab reload
+#
+# Coduri din Resource Pack:
+# HT1  | HT2  | HT3  | HT4  | HT5  | HT6 
+# LT1  | LT2  | LT3  | LT4  | LT5  | LT6 
+#
+# Important:
+# - Jucatorul trebuie sa aiba Resource Pack-ul Vapiria activ.
+# - Fontul trebuie sa existe in pack la assets/vapiria/font/tiers.json.
+# - Configuratia singura nu atribuie tier-ul; Skript-ul /ht seteaza prefixul.
