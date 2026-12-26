@@ -331,21 +331,27 @@ if("Notification" in window&&Notification.permission==="granted"&&localStorage.g
 // HT/LT competitive trials. The in-game tester is responsible for verifying every task.
 const tierScoreMinimum={HT1:99,HT2:97,HT3:95,HT4:92,HT5:89,HT6:86,LT1:82,LT2:78,LT3:74,LT4:70,LT5:65,LT6:60};
 function trialTaskList(category,tier){
- const level=tier==="HT1"?5:tier.startsWith("HT")?(tier==="HT2"||tier==="HT3"?4:3):Number(tier.slice(2))<=3?2:1;
- const series=level===5?"10 dueluri; minimum 8 victorii":level===4?"9 dueluri; minimum 7 victorii":level===3?"7 dueluri; minimum 5 victorii":level===2?"5 dueluri; minimum 3 victorii":"3 dueluri; minimum 2 victorii";
+ const series={
+  LT6:"3 dueluri · minimum 2 victorii",LT5:"4 dueluri · minimum 3 victorii",
+  LT4:"5 dueluri · minimum 3 victorii",LT3:"5 dueluri · minimum 4 victorii",
+  LT2:"6 dueluri · minimum 4 victorii",LT1:"7 dueluri · minimum 5 victorii",
+  HT6:"7 dueluri · minimum 6 victorii",HT5:"8 dueluri · minimum 6 victorii",
+  HT4:"8 dueluri · minimum 7 victorii",HT3:"9 dueluri · minimum 8 victorii",
+  HT2:"10 dueluri · minimum 8 victorii",HT1:"10 dueluri · minimum 9 victorii"
+ }[tier]||"3 dueluri · minimum 2 victorii";
  const core=[
-  "Seria principală: "+series+" împotriva unui adversar de nivel confirmat.",
-  "Testerul verifică aim-ul, mișcarea, distanța și controlul luptei în fiecare rundă.",
-  "Fără ajutor extern, macro-uri, autoclicker sau modificări interzise.",
-  "Trebuie să termini probele fără abandon; testerul poate cere o rundă suplimentară."
+  "Seria oficială: "+series+" împotriva unui tester cu tier confirmat.",
+  "Testerul verifică aim-ul, mișcarea, distanța, timing-ul și adaptarea la stilul adversarului.",
+  "Fără autoclicker, macro-uri, cheat-uri, ajutor extern sau schimbarea kitului în timpul rundei.",
+  "Orice abandon, intervenție externă sau încălcare a regulilor poate duce la respingerea testului."
  ];
  const specific={
-  sword:["Menține combo-ul și recuperează controlul după ce ești lovit.","Demonstrează strafing, spacing și timing la lovituri."],
-  mace:["Demonstrează controlul căderii, timing-ul loviturii și evitarea damage-ului propriu.","Execută lovituri valide în situații cu înălțime și distanță diferite."],
-  tnt:["Plasează și folosește TNT strategic fără să te elimini singur.","Demonstrează timing, poziționare și controlul knockback-ului."]
+  sword:["Demonstrează spacing și strafing constant; testerul verifică fiecare schimb de lovituri.","Câștigă runde atât în ofensivă, cât și după ce adversarul preia inițiativa."],
+  mace:["Demonstrează timing corect la lovitura de Mace și controlul căderii în mai multe situații.","Execută minimum 3 reveniri/clutch-uri reușite fără să te elimini singur."],
+  tnt:["Folosește TNT strategic și controlează knockback-ul fără auto-eliminări.","Câștigă minimum 3 runde prin poziționare și timing, nu prin spam la întâmplare."]
  };
- if(level>=4)core.push("Probă sub presiune: testerul schimbă ritmul și stilul adversarului în timpul seriei.");
- if(level===5)core.push("Probă finală HT1: adversar HT1/HT2 confirmat și minimum 98/100 la evaluarea testerului.");
+ if(tier.startsWith("HT"))core.push("Probă HT: testerul schimbă tactica în timpul seriei; trebuie să te adaptezi fără pauză sau reroll.");
+ if(tier==="HT1")core.push("Finală HT1: adversar HT1/HT2 confirmat, 9 din 10 victorii și minimum 99/100. Orice probă nevalidată înseamnă respingere.");
  return [...core,...(specific[category]||[])];
 }
 function renderTrialChallenge(){
