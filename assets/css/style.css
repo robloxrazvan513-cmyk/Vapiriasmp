@@ -151,3 +151,9 @@ footer{background:#02060e;border-top-color:#173552;color:#7892ac}
  .external-apply-card{align-items:stretch;flex-direction:column;padding:15px}
  .external-apply-card .btn{width:100%;text-align:center;justify-content:center}
 }
+
+/* Clear section navigation */
+#nav a{transition:color .2s ease,background .2s ease}
+#nav a.active{color:#8ce5ff;background:rgba(30,139,255,.13);text-shadow:0 0 16px rgba(48,170,255,.55)}
+main section[id]{scroll-margin-top:94px}
+@media(max-width:760px){main section[id]{scroll-margin-top:118px}}
