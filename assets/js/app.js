@@ -115,7 +115,7 @@ $("publish-announcement")?.addEventListener("click",async()=>{
  if(!error){$("announcement-title").value="";$("announcement-body").value="";await loadAnnouncements();}
 });
 async function refreshStatus(){
- try{const response=await fetch("https://api.mcsrvstat.us/3/"+encodeURIComponent(serverAddress));const d=await response.json();$("status").textContent=d.online?"ONLINE":"OFFLINE";$("status").style.color=d.online?"#38e6a4":"#ff7185";$("online").textContent=d.online?d.players.online:"0";$("slots").textContent=d.online?"Locuri disponibile: "+Math.max(0,d.players.max-d.players.online):"Locuri disponibile: —";$("players").textContent=d.online?"Server detectat":"Server oprit sau status indisponibil";}
+ try{const response=await fetch("https://api.mcsrvstat.us/3/"+encodeURIComponent(serverAddress));const d=await response.json();$("status").textContent=d.online?"ONLINE":"OFFLINE";$("status").style.color=d.online?"#38e6a4":"#ff7185";$("online").textContent=d.online?d.players.online:"0";if($("online-count"))$("online-count").textContent=d.online?d.players.online:"0";$("slots").textContent=d.online?"Locuri disponibile: "+Math.max(0,d.players.max-d.players.online):"Locuri disponibile: —";$("players").textContent=d.online?"Server detectat":"Server oprit sau status indisponibil";}
  catch{$("status").textContent="Indisponibil";$("players").textContent="Serviciul de status nu a răspuns.";}
 }
 refreshStatus();setInterval(refreshStatus,60000);renderAuth();if(user)await loadAdmin();
