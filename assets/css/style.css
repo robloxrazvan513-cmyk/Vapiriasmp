@@ -47,3 +47,13 @@
 #ban-management input{max-width:100%}
 #rules-content{white-space:pre-line;line-height:1.85}
 .notification-controls .notify-btn:disabled{opacity:.65;cursor:not-allowed}
+
+.sanction-search{display:flex;gap:10px;align-items:center}
+.sanction-search input{flex:1;min-width:0}
+.sanction-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.sanction-stat{padding:14px;border:1px solid #24517a;border-radius:12px;background:linear-gradient(145deg,#0d2340,#071525)}
+.sanction-stat strong{display:block;color:#62c5ff;font-size:26px}
+.sanction-stat span{font-size:12px;color:#a9bfd5}
+.sanction-entry{padding:12px;border:1px solid #1b3855;border-radius:10px;margin:8px 0;background:#091a2b}
+.sanction-entry small{display:block;color:#91aac2;margin-top:5px}
+@media(max-width:520px){.sanction-search{flex-direction:column;align-items:stretch}.sanction-search .btn{width:100%}}
