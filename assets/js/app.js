@@ -7,6 +7,12 @@ const menuButton=$("menu"),navMenu=$("nav");
 function closeMenu(){navMenu?.classList.remove("open");menuButton?.setAttribute("aria-expanded","false");}
 menuButton?.addEventListener("click",()=>{const open=navMenu?.classList.toggle("open")||false;menuButton.setAttribute("aria-expanded",String(open));});
 navMenu?.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeMenu));
+const sectionLinks=[...document.querySelectorAll('#nav a[href^="#"]')];
+const sectionObserver=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
+ entries.forEach(entry=>{if(entry.isIntersecting){sectionLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+entry.target.id));}});
+},{rootMargin:"-28% 0px -62% 0px",threshold:0}):null;
+document.querySelectorAll("main section[id]").forEach(section=>sectionObserver?.observe(section));
+
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
 document.addEventListener("click",event=>{if(navMenu?.classList.contains("open")&&!navMenu.contains(event.target)&&!menuButton?.contains(event.target))closeMenu();});
 let serverAddress=SERVER_ADDRESS, discordInvite=DISCORD_INVITE, serverName="Vapiria SMP", applicationFormUrl="";
