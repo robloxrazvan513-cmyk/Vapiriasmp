@@ -74,7 +74,7 @@ function renderAuth(){
  $("login").textContent=user?"Deconectare Google":"Conectare Google";
 }
 if(!SUPABASE_URL.includes("YOUR-PROJECT")&&!SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")){
- supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ try{localStorage.removeItem("sb-yxypddzxzelntbdyqayd-auth-token");}catch{} supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data}=await supabase.auth.getSession();user=data.session?.user||null;
  supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;staffRole=null;renderAuth();loadAdmin();loadAnnouncements();loadRankings();});
  await loadSettings();await loadAnnouncements();await loadRankings();
