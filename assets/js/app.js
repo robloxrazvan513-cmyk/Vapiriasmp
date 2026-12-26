@@ -29,18 +29,36 @@ $("copy-ip")?.addEventListener("click",async()=>{
  catch{$("copy-ip").textContent="Nu s-a putut copia";}
 });
 let rankingCategory="general";
+const tierOrder={HT1:12,HT2:11,HT3:10,HT4:9,HT5:8,HT6:7,LT1:6,LT2:5,LT3:4,LT4:3,LT5:2,LT6:1};
 async function loadRankings(){
  const host=$("rankings-list");if(!host||!supabase)return;
- const {data:season}=await supabase.from("seasons").select("id,name").eq("active",true).maybeSingle();
+ host.textContent="Se încarcă clasamentul...";
+ const {data:season,error:seasonError}=await supabase.from("seasons").select("id,name").eq("active",true).maybeSingle();
+ if(seasonError){host.textContent="Sezonul nu s-a putut încărca.";return;}
  if(!season){host.textContent="Nu există un sezon activ.";return;}
+ if(rankingCategory==="tiers"){
+  const {data,error}=await supabase.from("player_stats").select("user_id,category,points,tier,wins,losses").eq("season_id",season.id).in("category",["sword","mace","tnt"]).not("tier","is",null).limit(500);
+  if(error){host.textContent="Clasamentul HT/LT nu s-a putut încărca.";return;}
+  const best=new Map();
+  for(const p of data||[]){
+   if(!tierOrder[p.tier])continue;
+   const previous=best.get(p.user_id);
+   if(!previous||tierOrder[p.tier]>tierOrder[previous.tier]||(tierOrder[p.tier]===tierOrder[previous.tier]&&Number(p.points)>Number(previous.points)))best.set(p.user_id,p);
+  }
+  const rows=[...best.values()].sort((a,b)=>tierOrder[b.tier]-tierOrder[a.tier]||Number(b.points)-Number(a.points));
+  const ids=rows.map(p=>p.user_id);
+  const {data:profiles}=ids.length?await supabase.from("profiles").select("id,minecraft_name").in("id",ids):{data:[]};
+  const names=new Map((profiles||[]).map(p=>[p.id,p.minecraft_name]));
+  host.innerHTML=rows.length?rows.map((p,i)=>'<div class="ranking-row"><b>#'+(i+1)+'</b><strong>'+esc(names.get(p.user_id)||"Player")+'</strong><span>'+esc(p.tier)+'</span><span>'+esc(p.category.toUpperCase())+'</span><small>'+Number(p.points||0)+' pct</small></div>').join(""):"Încă nu există tier-uri HT/LT aprobate. După ce staff-ul aprobă testul, jucătorul apare aici.";
+  return;
+ }
  const {data,error}=await supabase.from("player_stats").select("user_id,points,tier,wins,losses").eq("season_id",season.id).eq("category",rankingCategory).order("points",{ascending:false}).limit(50);
  if(error){host.textContent="Clasamentele nu s-au putut încărca.";return;}
  const ids=(data||[]).map(p=>p.user_id);const {data:profiles}=ids.length?await supabase.from("profiles").select("id,minecraft_name").in("id",ids):{data:[]};
  const names=new Map((profiles||[]).map(p=>[p.id,p.minecraft_name]));
- host.innerHTML=data.length?data.map((p,i)=>`<div class="ranking-row"><b>#${i+1}</b><strong>${esc(names.get(p.user_id)||"Player")}</strong><span>${esc(p.tier||"—")}</span><span>${p.points} pct</span><small>${p.wins}W / ${p.losses}L</small></div>`).join(""):"Încă nu există rezultate în această categorie.";
+ host.innerHTML=data.length?data.map((p,i)=>'<div class="ranking-row"><b>#'+(i+1)+'</b><strong>'+esc(names.get(p.user_id)||"Player")+'</strong><span>'+esc(p.tier||"—")+'</span><span>'+Number(p.points||0)+' pct</span><small>'+Number(p.wins||0)+'W / '+Number(p.losses||0)+'L</small></div>').join(""):"Încă nu există rezultate în această categorie.";
 }
-$("tabs")?.querySelectorAll("button");
-document.querySelectorAll(".tabs button").forEach((b,i)=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rankingCategory=["general","mace","sword","tnt","general"][i]||"general";loadRankings();}));
+document.querySelectorAll(".tabs button").forEach((b,i)=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rankingCategory=["general","mace","sword","tnt","tiers"][i]||"general";loadRankings();}));
 async function loadAnnouncements(){
  const host=$("public-announcements"); if(!host||!supabase)return;
  const {data,error}=await supabase.from("announcements").select("id,title,body,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8);
