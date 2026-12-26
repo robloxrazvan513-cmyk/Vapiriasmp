@@ -3,7 +3,12 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SERVER_ADDRESS, DISCORD_INVITE 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let supabase=null, user=null, staffRole=null;
-$("menu")?.addEventListener("click",()=>$("nav").classList.toggle("open"));
+const menuButton=$("menu"),navMenu=$("nav");
+function closeMenu(){navMenu?.classList.remove("open");menuButton?.setAttribute("aria-expanded","false");}
+menuButton?.addEventListener("click",()=>{const open=navMenu?.classList.toggle("open")||false;menuButton.setAttribute("aria-expanded",String(open));});
+navMenu?.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeMenu));
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
+document.addEventListener("click",event=>{if(navMenu?.classList.contains("open")&&!navMenu.contains(event.target)&&!menuButton?.contains(event.target))closeMenu();});
 let serverAddress=SERVER_ADDRESS, discordInvite=DISCORD_INVITE, serverName="Vapiria SMP";
 function setServerUI(){
   if($("server-ip")) $("server-ip").textContent=serverAddress;
