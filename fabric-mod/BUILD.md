@@ -1,12 +1,18 @@
-# Build Vapiria Client (Minecraft 1.21.11)
+# Vapiria Client — Minecraft 1.21.11
 
-Verified version targets from the official Fabric 1.21.11 example: Minecraft 1.21.11, Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11, Java 21, Loom 1.20-SNAPSHOT.
+## HUD and website sync
+- Shows the local player's name and health.
+- Reads Sword, Mace and TNT tier, points, wins and losses from the active Vapiria season.
+- Shows the targeted player's name and health.
+- Refreshes website data every 30 seconds, only while connected to `Vapiriasmp.aternos.me`.
+- All HTTP requests run on a dedicated daemon thread with 5-second connect/read timeouts. Rendering and movement never wait for the network.
+- Uses the public Supabase publishable key and public read policies. No service-role key or private secret is included.
+- This client mod is read-only: it cannot award tiers or write match results. Admin approval on the website updates the database; the mod then displays the updated values on its next refresh.
 
-## Build locally
-1. Install a 64-bit Java 25 JDK for the current Loom build tool. The mod bytecode is still compiled with Java 21 compatibility (`options.release = 21`).
-2. Install Gradle 9.9.0 or newer compatible with the selected Loom version.
-3. Open a terminal in `fabric-mod`.
-4. Run `gradle build`.
-5. The remapped client mod JAR should be created under `build/libs/`.
+## Build
+1. Java 25 JDK and Gradle 9.9.0.
+2. Run `gradle build --no-daemon` in this directory.
+3. JAR output: `build/libs/`.
 
-This source currently draws a local client HUD with the player's name, own health, and target player's health. The tier line is intentionally marked as awaiting server data. It does NOT yet fetch verified tiers, points, duel stats, or settings from the website. It has not yet been compiled or tested on Android launchers.
+## Compatibility
+This build targets Minecraft 1.21.11 / Fabric. The HUD registration API differs between older Minecraft versions, so separate version-specific builds are required for 1.21.1, 1.21.4 and 1.21.5–1.21.9. This JAR must not be installed on those versions.
