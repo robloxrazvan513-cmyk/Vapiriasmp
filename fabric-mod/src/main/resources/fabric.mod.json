@@ -3,7 +3,7 @@
   "id": "vapiria",
   "version": "${version}",
   "name": "Vapiria SMP Client",
-  "description": "Client-side HUD foundation for Vapiria SMP.",
+  "description": "Lightweight Vapiria SMP HUD with asynchronous website leaderboard sync.",
   "authors": ["Vapiria SMP"],
   "license": "All-Rights-Reserved",
   "environment": "client",
