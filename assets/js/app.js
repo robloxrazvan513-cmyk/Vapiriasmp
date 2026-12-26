@@ -9,10 +9,12 @@ menuButton?.addEventListener("click",()=>{const open=navMenu?.classList.toggle("
 navMenu?.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeMenu));
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
 document.addEventListener("click",event=>{if(navMenu?.classList.contains("open")&&!navMenu.contains(event.target)&&!menuButton?.contains(event.target))closeMenu();});
-let serverAddress=SERVER_ADDRESS, discordInvite=DISCORD_INVITE, serverName="Vapiria SMP";
+let serverAddress=SERVER_ADDRESS, discordInvite=DISCORD_INVITE, serverName="Vapiria SMP", applicationFormUrl="";
 function setServerUI(){
   if($("server-ip")) $("server-ip").textContent=serverAddress;
   if($("discord")) { $("discord").href=discordInvite||"#"; $("discord").textContent=discordInvite?"Intră pe Discord":"Discord — configurează linkul"; }
+  const applyCard=$("external-apply-card"),applyLink=$("external-application-link");
+  if(applyCard&&applyLink){const valid=applicationFormUrl.startsWith("https://")||applicationFormUrl.startsWith("http://");applyCard.hidden=!valid;if(valid)applyLink.href=applicationFormUrl;else applyLink.removeAttribute("href");}
   document.title=serverName+" | Minecraft SMP";
 }
 setServerUI();
@@ -42,7 +44,7 @@ async function loadAnnouncements(){
 async function loadSettings(){
  if(!supabase)return;
  const {data}=await supabase.from("site_settings").select("key,value").eq("key","server").maybeSingle();
- if(data?.value){serverName=data.value.name||serverName;serverAddress=data.value.address||serverAddress;discordInvite=data.value.discord||discordInvite;setServerUI();}
+ if(data?.value){serverName=data.value.name||serverName;serverAddress=data.value.address||serverAddress;discordInvite=data.value.discord||discordInvite;applicationFormUrl=data.value.application_form_url||"";setServerUI();}
 }
 async function loadAdmin(){
  if(!user||!supabase)return;
@@ -50,7 +52,7 @@ async function loadAdmin(){
  staffRole=role?.role||null;
  $("claim-founder").hidden=!!staffRole;
  $("admin-tools").hidden=!staffRole;
- if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadAdminBans();await loadAdminTrials();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
+ if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadAdminBans();await loadAdminTrials();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;$("setting-application-form").value=s.value.application_form_url||"";}}
  else $("auth-state").textContent="Conectat: "+(user.email||user.id)+". Nu ai încă rol staff.";
 }
 async function loadAdminAnnouncements(){
@@ -72,6 +74,14 @@ async function loadAdminRequests(){
 }
 function renderAuth(){
  $("login").textContent=user?"Deconectare Google":"Conectare Google";
+ const profile=$("google-profile"),avatar=$("google-avatar"),name=$("google-name"),email=$("google-email");
+ if(profile&&avatar&&name&&email){
+  const meta=user?.user_metadata||{},picture=meta.avatar_url||meta.picture||"";
+  profile.hidden=!user;
+  name.textContent=user?(meta.full_name||meta.name||user.email?.split("@")[0]||"Cont Google"):"";
+  email.textContent=user?.email||"";
+  if(picture){avatar.src=picture;avatar.hidden=false;}else{avatar.removeAttribute("src");avatar.hidden=true;}
+ }
 }
 if(!SUPABASE_URL.includes("YOUR-PROJECT")&&!SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")){
  try{localStorage.removeItem("sb-yxypddzxzelntbdyqayd-auth-token");}catch{} supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -100,11 +110,11 @@ $("apply")?.addEventListener("click",async()=>{
 });
 $("save-settings")?.addEventListener("click",async()=>{
  if(!staffRole)return;
- const value={name:$("setting-name").value.trim(),address:$("setting-ip").value.trim(),discord:$("setting-discord").value.trim()};
+ const value={name:$("setting-name").value.trim(),address:$("setting-ip").value.trim(),discord:$("setting-discord").value.trim(),application_form_url:$("setting-application-form").value.trim()};
  if(!value.name||!value.address)return $("settings-msg").textContent="Numele și IP-ul sunt obligatorii.";
  const {error}=await supabase.from("site_settings").upsert({key:"server",value,updated_by:user.id,updated_at:new Date().toISOString()});
  $("settings-msg").textContent=error?error.message:"Setările au fost salvate.";
- if(!error){serverName=value.name;serverAddress=value.address;discordInvite=value.discord;setServerUI();}
+ if(!error){serverName=value.name;serverAddress=value.address;discordInvite=value.discord;applicationFormUrl=value.application_form_url;setServerUI();}
 });
 $("publish-announcement")?.addEventListener("click",async()=>{
  if(!staffRole)return;
