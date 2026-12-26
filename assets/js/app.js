@@ -50,7 +50,7 @@ async function loadAdmin(){
  staffRole=role?.role||null;
  $("claim-founder").hidden=!!staffRole;
  $("admin-tools").hidden=!staffRole;
- if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadAdminBans();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
+ if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadAdminBans();await loadAdminTrials();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
  else $("auth-state").textContent="Conectat: "+(user.email||user.id)+". Nu ai încă rol staff.";
 }
 async function loadAdminAnnouncements(){
@@ -325,4 +325,67 @@ if("Notification" in window&&Notification.permission==="granted"&&localStorage.g
  setNotificationUI("Browserul nu oferă suport pentru notificări.");
 }else if(Notification.permission==="denied"){
  setNotificationUI("Notificările sunt blocate în setările browserului.");
+}
+
+
+// HT/LT competitive trials. The in-game tester is responsible for verifying every task.
+const tierScoreMinimum={HT1:98,HT2:95,HT3:92,HT4:88,HT5:84,HT6:80,LT1:76,LT2:72,LT3:68,LT4:64,LT5:60,LT6:55};
+function trialTaskList(category,tier){
+ const level=tier==="HT1"?5:tier.startsWith("HT")?(tier==="HT2"||tier==="HT3"?4:3):Number(tier.slice(2))<=3?2:1;
+ const series=level===5?"10 dueluri; minimum 8 victorii":level===4?"9 dueluri; minimum 7 victorii":level===3?"7 dueluri; minimum 5 victorii":level===2?"5 dueluri; minimum 3 victorii":"3 dueluri; minimum 2 victorii";
+ const core=[
+  "Seria principală: "+series+" împotriva unui adversar de nivel confirmat.",
+  "Testerul verifică aim-ul, mișcarea, distanța și controlul luptei în fiecare rundă.",
+  "Fără ajutor extern, macro-uri, autoclicker sau modificări interzise.",
+  "Trebuie să termini probele fără abandon; testerul poate cere o rundă suplimentară."
+ ];
+ const specific={
+  sword:["Menține combo-ul și recuperează controlul după ce ești lovit.","Demonstrează strafing, spacing și timing la lovituri."],
+  mace:["Demonstrează controlul căderii, timing-ul loviturii și evitarea damage-ului propriu.","Execută lovituri valide în situații cu înălțime și distanță diferite."],
+  tnt:["Plasează și folosește TNT strategic fără să te elimini singur.","Demonstrează timing, poziționare și controlul knockback-ului."]
+ };
+ if(level>=4)core.push("Probă sub presiune: testerul schimbă ritmul și stilul adversarului în timpul seriei.");
+ if(level===5)core.push("Probă finală HT1: adversar HT1/HT2 confirmat și minimum 98/100 la evaluarea testerului.");
+ return [...core,...(specific[category]||[])];
+}
+function renderTrialChallenge(){
+ const host=$("trial-challenge");if(!host)return;
+ const category=$("trial-category")?.value||"sword",tier=$("trial-tier")?.value||"LT6";
+ const tasks=trialTaskList(category,tier),min=tierScoreMinimum[tier]||55;
+ host.innerHTML='<b>Probe pentru '+esc(tier)+' · '+esc(category.toUpperCase())+'</b><p>Scor minim de aprobare: <strong>'+min+'/100</strong></p><ol>'+tasks.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ol><small>Probele sunt confirmate manual de tester în joc. Formularul nu acordă tier.</small>';
+}
+$("trial-category")?.addEventListener("change",renderTrialChallenge);
+$("trial-tier")?.addEventListener("change",renderTrialChallenge);
+renderTrialChallenge();
+$("submit-trial")?.addEventListener("click",async()=>{
+ const msg=$("trial-msg");
+ if(!supabase||!user){msg.textContent="Conectează-te cu Google înainte de a aplica.";return;}
+ const minecraft_name=$("trial-mc-name").value.trim();
+ const category=$("trial-category").value,tier=$("trial-tier").value,proof=$("trial-proof").value.trim();
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(minecraft_name)){msg.textContent="Numele Minecraft trebuie să aibă 3–16 caractere.";return;}
+ const button=$("submit-trial");button.disabled=true;msg.textContent="Se trimite cererea...";
+ const {error}=await supabase.from("pvp_trials").insert({user_id:user.id,minecraft_name,category,requested_tier:tier,proof});
+ button.disabled=false;
+ msg.textContent=error?(error.code==="23505"?"Ai deja un test în așteptare pentru această categorie.":error.message):"Cererea a fost trimisă. Așteaptă evaluarea unui tester Vapiria.";
+ if(!error){$("trial-proof").value="";if(staffRole)await loadAdminTrials();}
+});
+async function loadAdminTrials(){
+ const host=$("admin-pvp-trials");if(!host||!staffRole||!supabase)return;
+ const {data,error}=await supabase.from("pvp_trials").select("id,minecraft_name,category,requested_tier,proof,status,created_at,score,review_notes").order("created_at",{ascending:false}).limit(50);
+ if(error){host.textContent="Nu s-au putut încărca testele: "+error.message;return;}
+ const pending=(data||[]).filter(t=>t.status==="pending");
+ host.innerHTML=pending.length?pending.map(t=>'<article class="request-row"><div><b>'+esc(t.minecraft_name)+' · '+esc(t.category.toUpperCase())+' · '+esc(t.requested_tier)+'</b><small>Trimis: '+new Date(t.created_at).toLocaleString("ro-RO")+'</small><p>'+esc(t.proof||"Fără dovadă atașată")+'</p><small>Scor minim: '+tierScoreMinimum[t.requested_tier]+'/100</small></div><div class="request-actions"><button type="button" data-trial-review="approve" data-id="'+t.id+'">Aprobă</button><button type="button" data-trial-review="reject" data-id="'+t.id+'">Respinge</button></div></article>').join(""):"Nu există teste în așteptare.";
+ host.querySelectorAll("[data-trial-review]").forEach(b=>b.addEventListener("click",async()=>{
+  const trial=pending.find(t=>t.id===b.dataset.id);if(!trial)return;
+  const approve=b.dataset.trialReview==="approve";
+  const scoreRaw=prompt("Scor acordat după verificarea probelor (0–100):",approve?String(tierScoreMinimum[trial.requested_tier]):"0");
+  if(scoreRaw===null)return;
+  const score=Number(scoreRaw);if(!Number.isInteger(score)||score<0||score>100){alert("Scor invalid. Introdu un număr între 0 și 100.");return;}
+  const notes=prompt("Observații tester (opțional):","")??"";
+  b.disabled=true;
+  const {data:result,error:reviewError}=await supabase.rpc("review_pvp_trial",{p_trial_id:trial.id,p_approved:approve,p_score:score,p_notes:notes});
+  if(reviewError){alert("Evaluarea nu a fost salvată: "+reviewError.message);b.disabled=false;return;}
+  alert(approve?"Test aprobat. Tier-ul a fost actualizat în clasamentul sezonului.":"Test respins.");
+  await loadAdminTrials();await loadRankings();
+ }));
 }
