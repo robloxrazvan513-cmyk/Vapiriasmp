@@ -177,3 +177,92 @@ oldPublish?.addEventListener("click",async()=>{
  $("announcement-msg").textContent=error?error.message:"Anunț publicat.";
  if(!error){$("announcement-title").value="";$("announcement-body").value="";$("announcement-image").value="";await loadAnnouncements();await loadAdminAnnouncements();}
 });
+
+
+// Browser notifications: real-time announcements while this site is open.
+let vapiriaServiceWorker = null;
+let announcementChannel = null;
+const notificationButton = $("enable-notifications");
+const notificationStatus = $("notification-status");
+function setNotificationUI(message){
+ if(notificationStatus) notificationStatus.textContent=message;
+ if(notificationButton){
+  const granted=("Notification" in window)&&Notification.permission==="granted";
+  notificationButton.textContent=granted?"✓ Notificările sunt active":"🔔 Activează notificările";
+  notificationButton.disabled=("Notification" in window)&&Notification.permission==="denied";
+ }
+}
+async function registerVapiriaWorker(){
+ if(!("serviceWorker" in navigator)) return null;
+ try{
+  const reg=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  vapiriaServiceWorker=reg;
+  return reg;
+ }catch(error){
+  console.warn("Service worker indisponibil:",error);
+  return null;
+ }
+}
+async function showAnnouncementNotification(row){
+ if(!("Notification" in window)||Notification.permission!=="granted")return;
+ const reg=vapiriaServiceWorker||await registerVapiriaWorker();
+ if(!reg)return;
+ try{
+  await reg.showNotification("Vapiria SMP · "+(row.title||"Anunț nou"),{
+   body:String(row.body||"A fost publicat un anunț nou.").slice(0,180),
+   icon:"./assets/vapiria-logo.svg",
+   badge:"./assets/vapiria-logo.svg",
+   tag:"vapiria-announcement-"+row.id,
+   renotify:false,
+   data:{url:location.origin+location.pathname+"#rules"}
+  });
+ }catch(error){console.warn("Notificarea nu a putut fi afișată:",error);}
+}
+function subscribeAnnouncementNotifications(){
+ if(!supabase||!("Notification" in window)||Notification.permission!=="granted")return;
+ if(announcementChannel)return;
+ announcementChannel=supabase.channel("vapiria-public-announcements")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"announcements"},payload=>{
+   const row=payload.new||{};
+   if(row.published===true) showAnnouncementNotification(row);
+  })
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"announcements"},payload=>{
+   const row=payload.new||{},old=payload.old||{};
+   if(row.published===true&&old.published!==true) showAnnouncementNotification(row);
+  })
+  .subscribe(status=>{
+   if(status==="SUBSCRIBED")setNotificationUI("Notificările sunt active. Vei primi alerte pentru anunțuri noi cât timp Vapiria SMP este deschis în browser.");
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setNotificationUI("Nu s-a putut conecta fluxul live. Reîncarcă pagina și încearcă din nou.");
+  });
+}
+notificationButton?.addEventListener("click",async()=>{
+ if(!("Notification" in window)){
+  setNotificationUI("Browserul acesta nu acceptă notificări. Încearcă Chrome.");
+  return;
+ }
+ if(!window.isSecureContext){
+  setNotificationUI("Notificările necesită o conexiune HTTPS.");
+  return;
+ }
+ if(Notification.permission==="denied"){
+  setNotificationUI("Permisiunea este blocată în setările browserului. Permite notificările pentru acest site.");
+  return;
+ }
+ const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+ if(permission!=="granted"){
+  setNotificationUI("Nu ai permis notificările. Le poți activa ulterior din setările browserului.");
+  return;
+ }
+ await registerVapiriaWorker();
+ localStorage.setItem("vapiria-notifications-enabled","true");
+ subscribeAnnouncementNotifications();
+ setNotificationUI("Permisiune acordată. Se conectează notificările live…");
+});
+if("Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("vapiria-notifications-enabled")==="true"){
+ registerVapiriaWorker().then(subscribeAnnouncementNotifications);
+}else if(!("Notification" in window)){
+ setNotificationUI("Browserul nu oferă suport pentru notificări.");
+}else if(Notification.permission==="denied"){
+ setNotificationUI("Notificările sunt blocate în setările browserului.");
+}
