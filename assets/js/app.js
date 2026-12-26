@@ -32,8 +32,15 @@ async function loadAdmin(){
  staffRole=role?.role||null;
  $("claim-founder").hidden=!!staffRole;
  $("admin-tools").hidden=!staffRole;
- if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
+ if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
  else $("auth-state").textContent="Conectat: "+(user.email||user.id)+". Nu ai încă rol staff.";
+}
+async function loadAdminAnnouncements(){
+ const host=$("admin-announcements");if(!host||!staffRole)return;
+ const {data,error}=await supabase.from("announcements").select("id,title,published").order("created_at",{ascending:false}).limit(30);
+ if(error){host.textContent=error.message;return;}
+ host.innerHTML=data.length?data.map(a=>`<div class="request-row"><div><b>${esc(a.title)}</b><small>${a.published?"Publicat":"Ascuns"}</small></div><button data-ann-delete="${a.id}">Șterge</button></div>`).join(""):"Nu există anunțuri.";
+ host.querySelectorAll("[data-ann-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Ștergi anunțul?"))return;const {error}=await supabase.from("announcements").delete().eq("id",b.dataset.annDelete);if(error)alert(error.message);else{await loadAdminAnnouncements();await loadAnnouncements();}}));
 }
 async function loadAdminRequests(){
  const host=$("admin-requests");if(!host||!staffRole)return;
@@ -91,3 +98,5 @@ async function refreshStatus(){
  catch{$("status").textContent="Indisponibil";$("players").textContent="Serviciul de status nu a răspuns.";}
 }
 refreshStatus();setInterval(refreshStatus,60000);renderAuth();if(user)await loadAdmin();
+
+$("create-code")?.addEventListener("click",async()=>{if(staffRole!=="founder")return $("code-msg").textContent="Doar Founder poate genera coduri.";const {data,error}=await supabase.rpc("create_registration_code",{p_expires_at:null});$("code-msg").textContent=error?error.message:"Cod nou (copiează-l acum): "+data;});
