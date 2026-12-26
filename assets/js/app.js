@@ -71,10 +71,10 @@ async function loadAdminRequests(){
  host.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Ștergi definitiv această cerere?"))return;const {error}=await supabase.from("whitelist_requests").delete().eq("id",b.dataset.delete);if(error)alert(error.message);else loadAdminRequests();}));
 }
 function renderAuth(){
- $("login").textContent=user?(user.user_metadata?.full_name||user.email||"Cont conectat")+" · Ieșire":"Conectare Google";
+ $("login").textContent=user?"Deconectare Google":"Conectare Google";
 }
 if(!SUPABASE_URL.includes("YOUR-PROJECT")&&!SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")){
- supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data}=await supabase.auth.getSession();user=data.session?.user||null;
  supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;staffRole=null;renderAuth();loadAdmin();loadAnnouncements();loadRankings();});
  await loadSettings();await loadAnnouncements();await loadRankings();
