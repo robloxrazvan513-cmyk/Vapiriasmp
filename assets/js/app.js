@@ -20,9 +20,11 @@ async function loadRankings(){
  const host=$("rankings-list");if(!host||!supabase)return;
  const {data:season}=await supabase.from("seasons").select("id,name").eq("active",true).maybeSingle();
  if(!season){host.textContent="Nu există un sezon activ.";return;}
- const {data,error}=await supabase.from("player_stats").select("user_id,points,tier,wins,losses,profiles(minecraft_name)").eq("season_id",season.id).eq("category",rankingCategory).order("points",{ascending:false}).limit(50);
+ const {data,error}=await supabase.from("player_stats").select("user_id,points,tier,wins,losses").eq("season_id",season.id).eq("category",rankingCategory).order("points",{ascending:false}).limit(50);
  if(error){host.textContent="Clasamentele nu s-au putut încărca.";return;}
- host.innerHTML=data.length?data.map((p,i)=>`<div class="ranking-row"><b>#${i+1}</b><strong>${esc(p.profiles?.minecraft_name||"Player")}</strong><span>${esc(p.tier||"—")}</span><span>${p.points} pct</span><small>${p.wins}W / ${p.losses}L</small></div>`).join(""):"Încă nu există rezultate în această categorie.";
+ const ids=(data||[]).map(p=>p.user_id);const {data:profiles}=ids.length?await supabase.from("profiles").select("id,minecraft_name").in("id",ids):{data:[]};
+ const names=new Map((profiles||[]).map(p=>[p.id,p.minecraft_name]));
+ host.innerHTML=data.length?data.map((p,i)=>`<div class="ranking-row"><b>#${i+1}</b><strong>${esc(names.get(p.user_id)||"Player")}</strong><span>${esc(p.tier||"—")}</span><span>${p.points} pct</span><small>${p.wins}W / ${p.losses}L</small></div>`).join(""):"Încă nu există rezultate în această categorie.";
 }
 $("tabs")?.querySelectorAll("button");
 document.querySelectorAll(".tabs button").forEach((b,i)=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rankingCategory=["general","mace","sword","tnt","general"][i]||"general";loadRankings();}));
