@@ -50,7 +50,7 @@ async function loadAdmin(){
  staffRole=role?.role||null;
  $("claim-founder").hidden=!!staffRole;
  $("admin-tools").hidden=!staffRole;
- if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
+ if(staffRole){$("auth-state").textContent="Conectat ca "+(user.email||user.id)+" · rol: "+staffRole;await loadAdminRequests();await loadAdminAnnouncements();await loadAdminBans();await loadSettings();const {data:s}=await supabase.from("site_settings").select("value").eq("key","server").maybeSingle();if(s?.value){$("setting-name").value=s.value.name||serverName;$("setting-ip").value=s.value.address||serverAddress;$("setting-discord").value=s.value.discord||discordInvite;}}
  else $("auth-state").textContent="Conectat: "+(user.email||user.id)+". Nu ai încă rol staff.";
 }
 async function loadAdminAnnouncements(){
@@ -138,7 +138,7 @@ async function loadExtendedSettings(){
  if($("setting-max-players"))$("setting-max-players").value=limit.max_players||20;
  if($("setting-season-name"))$("setting-season-name").value=season.name||"Sezonul 01";
  if($("setting-season-reset")&&season.reset_at)$("setting-season-reset").value=new Date(season.reset_at).toISOString().slice(0,16);
- if($("setting-rules"))$("setting-rules").value=rules.text||"";
+ if($("setting-rules"))$("setting-rules").value=rules.text||"";\n if($("rules-content"))$("rules-content").textContent=rules.text||"Respectă jucătorii și staff-ul. Fără cheat-uri, exploit-uri, griefing sau hărțuire. Deciziile staff-ului se contestă prin canalul oficial Discord.";
 }
 const oldLoadSettings=loadSettings;
 loadSettings=async()=>{await oldLoadSettings();await loadExtendedSettings();};
@@ -184,7 +184,28 @@ oldPublish?.addEventListener("click",async()=>{
 });
 
 
-// Browser notifications: real-time announcements while this site is open.
+
+// Website ban management. This records sanctions in Supabase; it does not yet
+// enforce bans inside Aternos until a server-side bridge/plugin is installed.
+async function loadAdminBans(){
+ const host=$("admin-bans"); if(!host||!staffRole)return;
+ const {data,error}=await supabase.from("bans").select("id,minecraft_name,reason,starts_at,expires_at,permanent").order("starts_at",{ascending:false}).limit(100);
+ if(error){host.textContent="Nu s-au putut încărca banurile: "+error.message;return;}
+ host.innerHTML=data?.length?data.map(b=>{const expired=!b.permanent&&b.expires_at&&new Date(b.expires_at)<=new Date();return '<div class="request-row"><div><b>'+esc(b.minecraft_name)+'</b><small>'+(b.permanent?'Permanent':(b.expires_at?'Până la '+new Date(b.expires_at).toLocaleString('ro-RO'):'Fără expirare'))+' · '+(expired?'Expirat':'Activ')+'</small><p>'+esc(b.reason)+'</p></div><div class="request-actions"><button type="button" data-unban="'+b.id+'">Șterge banul</button></div></div>';}).join(""):"Nu există banuri înregistrate.";
+ host.querySelectorAll("[data-unban]").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("Ștergi această înregistrare de ban?"))return;const {error}=await supabase.from("bans").delete().eq("id",button.dataset.unban);if(error)alert("Eroare: "+error.message);else await loadAdminBans();}));
+}
+$("create-ban")?.addEventListener("click",async()=>{
+ if(!staffRole)return;
+ const minecraft_name=$("ban-player").value.trim(),reason=$("ban-reason").value.trim(),until=$("ban-until").value;
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(minecraft_name))return $("ban-msg").textContent="Introdu un nume Minecraft valid (3–16 caractere).";
+ if(!reason)return $("ban-msg").textContent="Scrie motivul banului.";
+ const expires_at=until?new Date(until).toISOString():null;
+ if(expires_at&&new Date(expires_at)<=new Date())return $("ban-msg").textContent="Data expirării trebuie să fie în viitor.";
+ const {error}=await supabase.from("bans").insert({minecraft_name,reason,moderator:user.id,expires_at,permanent:!expires_at,source:"website"});
+ $("ban-msg").textContent=error?"Eroare: "+error.message:"Banul a fost salvat în panoul Vapiria.";
+ if(!error){$("ban-player").value="";$("ban-reason").value="";$("ban-until").value="";await loadAdminBans();}
+});
+\n// Browser notifications: real-time announcements while this site is open.
 let vapiriaServiceWorker = null;
 let announcementChannel = null;
 const notificationButton = $("enable-notifications");
