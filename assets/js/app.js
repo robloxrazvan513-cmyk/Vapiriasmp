@@ -50,10 +50,12 @@ async function loadAdmin(){
 }
 async function loadAdminAnnouncements(){
  const host=$("admin-announcements");if(!host||!staffRole)return;
- const {data,error}=await supabase.from("announcements").select("id,title,published").order("created_at",{ascending:false}).limit(30);
+ const {data,error}=await supabase.from("announcements").select("id,title,body,published,image_path").order("created_at",{ascending:false}).limit(30);
  if(error){host.textContent=error.message;return;}
- host.innerHTML=data.length?data.map(a=>`<div class="request-row"><div><b>${esc(a.title)}</b><small>${a.published?"Publicat":"Ascuns"}</small></div><button data-ann-delete="${a.id}">Șterge</button></div>`).join(""):"Nu există anunțuri.";
- host.querySelectorAll("[data-ann-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Ștergi anunțul?"))return;const {error}=await supabase.from("announcements").delete().eq("id",b.dataset.annDelete);if(error)alert(error.message);else{await loadAdminAnnouncements();await loadAnnouncements();}}));
+ host.innerHTML=data.length?data.map(a=>`<div class="request-row"><div><b>${esc(a.title)}</b><small>${a.published?"Publicat":"Ascuns"}</small></div><div class="request-actions"><button data-toggle="${a.id}" data-published="${a.published}">${a.published?"Ascunde":"Publică"}</button><button data-edit="${a.id}">Editează</button><button data-ann-delete="${a.id}">Șterge</button></div></div>`).join(""):"Nu există anunțuri.";
+ host.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",async()=>{const {error}=await supabase.from("announcements").update({published:b.dataset.published!=="true",updated_at:new Date().toISOString()}).eq("id",b.dataset.toggle);if(error)alert(error.message);else{await loadAdminAnnouncements();await loadAnnouncements();}}));
+ host.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",async()=>{const a=data.find(x=>x.id===b.dataset.edit);if(!a)return;const title=prompt("Titlul anunțului:",a.title);if(title===null)return;const body=prompt("Mesajul anunțului:",a.body);if(body===null)return;const {error}=await supabase.from("announcements").update({title:title.trim(),body:body.trim(),updated_at:new Date().toISOString()}).eq("id",a.id);if(error)alert(error.message);else{await loadAdminAnnouncements();await loadAnnouncements();}}));
+ host.querySelectorAll("[data-ann-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Ștergi definitiv anunțul?"))return;const a=data.find(x=>x.id===b.dataset.annDelete);const {error}=await supabase.from("announcements").delete().eq("id",b.dataset.annDelete);if(error)alert(error.message);else{if(a?.image_path)await supabase.storage.from("vapiria-gallery").remove([a.image_path]);await loadAdminAnnouncements();await loadAnnouncements();}}));
 }
 async function loadAdminRequests(){
  const host=$("admin-requests");if(!host||!staffRole)return;
