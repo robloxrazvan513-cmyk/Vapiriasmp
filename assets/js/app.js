@@ -32,7 +32,7 @@ async function loadAnnouncements(){
  const host=$("public-announcements"); if(!host||!supabase)return;
  const {data,error}=await supabase.from("announcements").select("id,title,body,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8);
  if(error){host.textContent="Anunțurile nu s-au putut încărca.";return;}
- host.innerHTML=data.length?data.map(a=>`<article class="announcement-card"><small>${new Date(a.created_at).toLocaleString("ro-RO")}</small><h3>${esc(a.title)}</h3><p>${esc(a.body)}</p></article>`).join(""):"Momentan nu există anunțuri.";
+ host.innerHTML=data.length?data.map(a=>`<article class="announcement-card"><small>${new Date(a.created_at).toLocaleString("ro-RO")}</small><h3>${esc(a.title)}</h3><p>${esc(a.body)}</p>${a.image_path?`<img class="announcement-image" src="${supabase.storage.from("vapiria-gallery").getPublicUrl(a.image_path).data.publicUrl}" alt="">`:""}</article>`).join(""):"Momentan nu există anunțuri.";
 }
 async function loadSettings(){
  if(!supabase)return;
@@ -87,7 +87,8 @@ $("apply")?.addEventListener("click",async()=>{
  if(!supabase||!user)return $("apply-msg").textContent="Conectează-te cu Google înainte de a trimite cererea.";
  const code=$("reg-code").value.trim(),mc=$("mc-name").value.trim();
  if(!code||!/^[A-Za-z0-9_]{3,16}$/.test(mc))return $("apply-msg").textContent="Completează codul și un nume Minecraft valid (3–16 caractere).";
- const {error}=await supabase.rpc("submit_whitelist_request",{p_code:code,p_minecraft_name:mc});
+ const presentation_message=$("presentation-message").value.trim();
+ const {error}=await supabase.rpc("submit_whitelist_request",{p_code:code,p_minecraft_name:mc,p_presentation_message:presentation_message||null});
  $("apply-msg").textContent=error?error.message:"Cererea a fost trimisă pentru verificare.";
 });
 $("save-settings")?.addEventListener("click",async()=>{
@@ -107,9 +108,70 @@ $("publish-announcement")?.addEventListener("click",async()=>{
  if(!error){$("announcement-title").value="";$("announcement-body").value="";await loadAnnouncements();}
 });
 async function refreshStatus(){
- try{const response=await fetch("https://api.mcsrvstat.us/3/"+encodeURIComponent(serverAddress));const d=await response.json();$("status").textContent=d.online?"ONLINE":"OFFLINE";$("status").style.color=d.online?"#38e6a4":"#ff7185";$("online").textContent=d.online?d.players.online:"0";$("slots").textContent=d.online?Math.max(0,d.players.max-d.players.online):"—";$("players").textContent=d.online?"Server detectat":"Server oprit sau status indisponibil";}
+ try{const response=await fetch("https://api.mcsrvstat.us/3/"+encodeURIComponent(serverAddress));const d=await response.json();$("status").textContent=d.online?"ONLINE":"OFFLINE";$("status").style.color=d.online?"#38e6a4":"#ff7185";$("online").textContent=d.online?d.players.online:"0";$("slots").textContent=d.online?"Locuri disponibile: "+Math.max(0,d.players.max-d.players.online):"Locuri disponibile: —";$("players").textContent=d.online?"Server detectat":"Server oprit sau status indisponibil";}
  catch{$("status").textContent="Indisponibil";$("players").textContent="Serviciul de status nu a răspuns.";}
 }
 refreshStatus();setInterval(refreshStatus,60000);renderAuth();if(user)await loadAdmin();
 
 $("create-code")?.addEventListener("click",async()=>{if(staffRole!=="founder")return $("code-msg").textContent="Doar Founder poate genera coduri.";const {data,error}=await supabase.rpc("create_registration_code",{p_expires_at:null});$("code-msg").textContent=error?error.message:"Cod nou (copiează-l acum): "+data;});
+
+
+// Vapiria extended settings, applications and media administration
+async function loadExtendedSettings(){
+ if(!supabase)return;
+ const {data}=await supabase.from("site_settings").select("key,value").in("key",["server_limits","season_config","rules"]);
+ const map=new Map((data||[]).map(x=>[x.key,x.value]));
+ const limit=map.get("server_limits")||{};
+ const season=map.get("season_config")||{};
+ const rules=map.get("rules")||{};
+ if($("max-players"))$("max-players").textContent=limit.max_players||20;
+ if($("season-name"))$("season-name").textContent=season.name||"01";
+ if($("season-stat"))$("season-stat").textContent=season.name||"Sezonul 01";
+ if($("season-countdown"))$("season-countdown").textContent=season.reset_at?"Resetare: "+new Date(season.reset_at).toLocaleString("ro-RO"):"Data resetării nu este setată.";
+ if($("setting-max-players"))$("setting-max-players").value=limit.max_players||20;
+ if($("setting-season-name"))$("setting-season-name").value=season.name||"Sezonul 01";
+ if($("setting-season-reset")&&season.reset_at)$("setting-season-reset").value=new Date(season.reset_at).toISOString().slice(0,16);
+ if($("setting-rules"))$("setting-rules").value=rules.text||"";
+}
+const oldLoadSettings=loadSettings;
+loadSettings=async()=>{await oldLoadSettings();await loadExtendedSettings();};
+const oldLoadAdminRequests=loadAdminRequests;
+loadAdminRequests=async()=>{
+ const host=$("admin-requests");if(!host||!staffRole)return;
+ const {data,error}=await supabase.from("whitelist_requests").select("id,minecraft_name,state,created_at,presentation_message").order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent=error.message;return;}
+ host.innerHTML=data.length?data.map(r=>`<div class="request-row"><div><b>${esc(r.minecraft_name)}</b><small>${esc(r.state)} · ${new Date(r.created_at).toLocaleDateString("ro-RO")}</small><p>${esc(r.presentation_message||"Fără mesaj de prezentare")}</p></div><div class="request-actions"><button data-review="approved" data-id="${r.id}">Aprobă</button><button data-review="rejected" data-id="${r.id}">Respinge</button><button data-delete="${r.id}">Șterge</button></div></div>`).join(""):"Nu există cereri.";
+ host.querySelectorAll("[data-review]").forEach(b=>b.addEventListener("click",async()=>{const {error}=await supabase.from("whitelist_requests").update({state:b.dataset.review,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",b.dataset.id);if(error)alert(error.message);else await loadAdminRequests();}));
+ host.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Ștergi definitiv cererea?"))return;const {error}=await supabase.from("whitelist_requests").delete().eq("id",b.dataset.delete);if(error)alert(error.message);else await loadAdminRequests();}));
+};
+const oldSaveSettingsHandler=$("save-settings");
+oldSaveSettingsHandler?.addEventListener("click",async()=>{
+ if(!staffRole)return;
+ const max_players=Math.max(1,Math.min(1000,Number($("setting-max-players").value)||20));
+ const season={name:$("setting-season-name").value.trim()||"Sezonul 01",reset_at:$("setting-season-reset").value?new Date($("setting-season-reset").value).toISOString():null};
+ const rules={text:$("setting-rules").value.trim()};
+ const payload=[
+ {key:"server_limits",value:{max_players},updated_by:user.id,updated_at:new Date().toISOString()},
+ {key:"season_config",value:season,updated_by:user.id,updated_at:new Date().toISOString()},
+ {key:"rules",value:rules,updated_by:user.id,updated_at:new Date().toISOString()}
+ ];
+ const {error}=await supabase.from("site_settings").upsert(payload);
+ if(error)$("settings-msg").textContent="Eroare setări: "+error.message;
+ else{$("settings-msg").textContent="Setările serverului, sezonului și regulamentului au fost salvate.";await loadExtendedSettings();}
+});
+const oldPublish=$("publish-announcement");
+oldPublish?.addEventListener("click",async()=>{
+ if(!staffRole)return;
+ const title=$("announcement-title").value.trim(),body=$("announcement-body").value.trim(),file=$("announcement-image").files?.[0];
+ if(!title||!body)return $("announcement-msg").textContent="Completează titlul și mesajul.";
+ let image_path=null;
+ if(file){
+  if(!file.type.startsWith("image/")||file.size>5*1024*1024)return $("announcement-msg").textContent="Alege o imagine sub 5 MB.";
+  image_path="announcements/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const up=await supabase.storage.from("vapiria-gallery").upload(image_path,file,{upsert:false});
+  if(up.error)return $("announcement-msg").textContent="Eroare imagine: "+up.error.message;
+ }
+ const {error}=await supabase.from("announcements").insert({title,body,published:true,created_by:user.id,image_path});
+ $("announcement-msg").textContent=error?error.message:"Anunț publicat.";
+ if(!error){$("announcement-title").value="";$("announcement-body").value="";$("announcement-image").value="";await loadAnnouncements();await loadAdminAnnouncements();}
+});
