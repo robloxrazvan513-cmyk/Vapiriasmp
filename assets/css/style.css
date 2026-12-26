@@ -57,3 +57,7 @@
 .sanction-entry{padding:12px;border:1px solid #1b3855;border-radius:10px;margin:8px 0;background:#091a2b}
 .sanction-entry small{display:block;color:#91aac2;margin-top:5px}
 @media(max-width:520px){.sanction-search{flex-direction:column;align-items:stretch}.sanction-search .btn{width:100%}}
+
+.sanction-entry-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sanction-delete{border:1px solid #713c54;background:#281421;color:#ffb5c8;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700}
+.sanction-delete:disabled{opacity:.5}
