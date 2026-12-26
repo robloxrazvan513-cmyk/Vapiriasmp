@@ -1,0 +1,11 @@
+# VAPIRIA SMP - fragment pentru plugins/TAB/config.yml
+# Nu inlocui tot config.yml cu acest fisier.
+# Integreaza aceste sectiuni in config.yml existent.
+
+tablist-name-formatting:
+  enabled: true
+  disable-condition: '%world%=disabledworld'
+
+components:
+  minimessage-support: true
+  disable-shadow-for-heads: true
