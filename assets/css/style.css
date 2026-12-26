@@ -61,3 +61,58 @@
 .sanction-entry-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sanction-delete{border:1px solid #713c54;background:#281421;color:#ffb5c8;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700}
 .sanction-delete:disabled{opacity:.5}
+
+
+/* Vapiria SMP — premium world / realistic gaming presentation */
+:root{--bg:#030711;--panel:#091426;--line:#1a3b60;--blue:#168bff;--cyan:#69dcff;--text:#eef7ff;--muted:#9bb1c9}
+body{background:#030711;color:var(--text);background-image:radial-gradient(ellipse at 50% -18%,rgba(16,111,190,.34),transparent 48%),radial-gradient(ellipse at 100% 42%,rgba(4,64,126,.13),transparent 35%),linear-gradient(180deg,#050c18 0%,#030711 72%);background-attachment:fixed}
+.bg-grid{opacity:.08;background-size:54px 54px}
+.topbar{background:rgba(3,8,18,.84);border-bottom:1px solid rgba(67,157,226,.2);box-shadow:0 10px 40px #0005}
+nav a{font-size:12px;letter-spacing:.35px;transition:color .2s,text-shadow .2s}
+nav a:hover{color:#8be3ff;text-shadow:0 0 16px #168bff}
+.hero{position:relative;isolation:isolate;min-height:540px;padding-top:90px;padding-bottom:72px;background:linear-gradient(90deg,rgba(3,8,18,.98) 0%,rgba(3,8,18,.88) 43%,rgba(3,8,18,.2) 100%),radial-gradient(ellipse at 76% 48%,rgba(16,123,220,.2),transparent 48%);border-bottom:1px solid rgba(62,143,205,.16)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#030711 0%,transparent 34%),repeating-linear-gradient(115deg,transparent 0 70px,rgba(87,177,255,.025) 71px 72px)}
+.hero h1{font-size:clamp(68px,10vw,124px);letter-spacing:3px;text-shadow:0 5px 0 #071a33,0 0 28px #168bff55,0 0 70px #168bff22}
+.hero h1 span{color:#58caff}
+.hero-copy>p{max-width:570px;font-size:16px;line-height:1.85;color:#c0d3e6}
+.hero-art{height:360px}
+.banner-art{max-height:390px;filter:drop-shadow(0 22px 35px #000b) drop-shadow(0 0 28px #168bff66);transform:translateY(-5px);animation:bannerDrift 7s ease-in-out infinite}
+@keyframes bannerDrift{0%,100%{transform:translateY(-5px)}50%{transform:translateY(-15px)}}
+.hero-chip{box-shadow:0 8px 30px #0008,0 0 25px #168bff22;backdrop-filter:blur(12px)}
+.eyebrow{color:#79dcff;text-shadow:0 0 18px #168bff44}
+.server-strip{background:rgba(6,17,32,.82);border-color:#24517a;box-shadow:0 12px 35px #0005,inset 0 1px #ffffff08;backdrop-filter:blur(12px)}
+.btn{border-radius:9px;background:linear-gradient(135deg,#159dff,#0752bd);border-color:#4dbbff;box-shadow:0 8px 24px #0877e933,inset 0 1px #ffffff35;transition:transform .2s,filter .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 32px #0877e955,inset 0 1px #ffffff45}
+.btn.ghost{background:rgba(8,24,43,.86);border-color:#315f87}
+.stats{position:relative;margin-top:-1px;background:linear-gradient(135deg,rgba(10,27,48,.96),rgba(5,14,27,.98));border-color:#24517a;box-shadow:0 18px 55px #0005}
+.stats article{padding:24px 22px;transition:background .2s}
+.stats article:hover{background:#102844}
+.stats strong{font-size:29px;text-shadow:0 0 18px #168bff33}
+.section{padding-top:82px;padding-bottom:82px}
+.section h2{font-size:clamp(32px,4vw,46px);letter-spacing:.3px}
+.section-head{margin-bottom:28px}
+.panel{position:relative;background:linear-gradient(145deg,rgba(13,29,49,.97),rgba(5,14,26,.98));border-color:rgba(49,104,151,.72);border-radius:15px;box-shadow:0 18px 50px #0004,inset 0 1px #ffffff08;transition:border-color .22s,transform .22s,box-shadow .22s}
+.cards .panel:hover{transform:translateY(-5px);border-color:#328dd0;box-shadow:0 22px 55px #0007,0 0 28px #168bff18}
+.split .panel{padding:clamp(22px,3vw,34px)}
+.panel input,.panel textarea{background:rgba(3,10,20,.82);border-color:#274967;border-radius:9px;transition:border-color .2s,box-shadow .2s}
+.panel input:focus,.panel textarea:focus{border-color:#45baff;box-shadow:0 0 0 3px #168bff22}
+.panel label{font-size:12px;letter-spacing:.2px;color:#b1c7dc}
+.cards{gap:18px}
+.cards .panel{min-height:220px;padding:24px}
+.card-icon{display:grid;place-items:center;width:52px;height:52px;border:1px solid #2b6694;border-radius:13px;background:linear-gradient(145deg,#12395c,#08192b);font-size:27px;box-shadow:0 0 24px #168bff1c}
+.pill,.badge-row span{background:rgba(10,49,82,.48);border-color:#2b6898}
+.accent-panel{background:radial-gradient(ellipse at 100% 0%,rgba(15,107,178,.4),transparent 45%),linear-gradient(145deg,#0d2038,#07111f)}
+.notification-controls{background:rgba(3,13,25,.58);border-color:#28577e}
+.admin-grid span{background:linear-gradient(145deg,#102a46,#09182a);border-color:#28547a}
+.announcement-card,.request-row,.ranking-row,.sanction-entry{background:rgba(5,17,31,.82);border-color:#244968;border-radius:10px}
+footer{background:#02060e;border-top-color:#173552;color:#7892ac}
+::selection{background:#168bff66;color:#fff}
+@media(max-width:850px){
+ .hero{min-height:0;padding-top:52px;background:linear-gradient(180deg,rgba(3,8,18,.78),#030711 88%),radial-gradient(ellipse at 50% 20%,rgba(16,123,220,.28),transparent 60%)}
+ .hero-art{height:auto;min-height:190px}
+ .banner-art{max-height:250px}
+ .hero h1{font-size:clamp(58px,15vw,86px)}
+ .section{padding-top:58px;padding-bottom:58px}
+ .stats article{padding:18px 14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
