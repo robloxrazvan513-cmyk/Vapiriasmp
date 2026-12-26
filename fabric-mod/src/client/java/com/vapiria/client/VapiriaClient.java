@@ -56,7 +56,7 @@ public final class VapiriaClient implements ClientModInitializer {
                 currentPlayerName = null;
                 return;
             }
-            currentPlayerName = client.player.getGameProfile().getName();
+            currentPlayerName = client.player.getName().getString();
         });
 
         // One lightweight refresh every 30 seconds; never blocks rendering or player movement.
