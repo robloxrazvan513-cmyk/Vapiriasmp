@@ -186,7 +186,37 @@ oldPublish?.addEventListener("click",async()=>{
 
 
 
-// Website ban management. This records sanctions in Supabase; it does not yet
+
+async function searchPlayerSanctions(){
+ const input=$("sanction-search-name"),summary=$("sanction-summary"),history=$("sanction-history");
+ if(!input||!summary||!history||!staffRole)return;
+ const name=input.value.trim();
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){summary.textContent="Introdu un nume Minecraft valid (3–16 caractere).";history.innerHTML="";return;}
+ summary.textContent="Se caută istoricul lui "+name+"…";history.innerHTML="";
+ const [banResult,muteResult]=await Promise.all([
+  supabase.from("bans").select("id,minecraft_name,reason,starts_at,expires_at,permanent").ilike("minecraft_name",name).order("starts_at",{ascending:false}).limit(100),
+  supabase.from("mutes").select("id,minecraft_name,reason,starts_at,expires_at,permanent").ilike("minecraft_name",name).order("starts_at",{ascending:false}).limit(100)
+ ]);
+ if(banResult.error||muteResult.error){summary.textContent="Eroare la citirea istoricului: "+(banResult.error?.message||muteResult.error?.message);return;}
+ const bans=banResult.data||[],mutes=muteResult.data||[];
+ summary.innerHTML='<div class="sanction-stat"><strong>'+bans.length+'</strong><span>Banuri înregistrate</span></div><div class="sanction-stat"><strong>'+mutes.length+'</strong><span>Mute-uri înregistrate</span></div>';
+ const entries=[...bans.map(x=>({...x,type:"BAN"})),...mutes.map(x=>({...x,type:"MUTE"}))].sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at));
+ history.innerHTML=entries.length?entries.map(x=>{const expired=!x.permanent&&x.expires_at&&new Date(x.expires_at)<=new Date();return '<div class="sanction-entry"><b>'+x.type+' · '+esc(x.minecraft_name)+'</b><small>'+new Date(x.starts_at).toLocaleString("ro-RO")+' · '+(x.permanent?"Permanent":(x.expires_at?"Până la "+new Date(x.expires_at).toLocaleString("ro-RO"):"Fără expirare"))+' · '+(expired?"Expirat":"Activ")+'</small><small>Motiv: '+esc(x.reason)+'</small></div>';}).join(""):"Nu există sancțiuni înregistrate pentru acest jucător.";
+}
+$("search-sanctions")?.addEventListener("click",searchPlayerSanctions);
+$("sanction-search-name")?.addEventListener("keydown",event=>{if(event.key==="Enter")searchPlayerSanctions();});
+$("create-mute")?.addEventListener("click",async()=>{
+ if(!staffRole)return;
+ const minecraft_name=$("mute-player").value.trim(),reason=$("mute-reason").value.trim(),until=$("mute-until").value;
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(minecraft_name))return $("mute-msg").textContent="Introdu un nume Minecraft valid (3–16 caractere).";
+ if(!reason)return $("mute-msg").textContent="Scrie motivul mute-ului.";
+ const expires_at=until?new Date(until).toISOString():null;
+ if(expires_at&&new Date(expires_at)<=new Date())return $("mute-msg").textContent="Data expirării trebuie să fie în viitor.";
+ const {error}=await supabase.from("mutes").insert({minecraft_name,reason,moderator:user.id,expires_at,permanent:!expires_at,source:"website"});
+ $("mute-msg").textContent=error?"Eroare: "+error.message:"Mute-ul a fost înregistrat în istoricul site-ului.";
+ if(!error){$("mute-player").value="";$("mute-reason").value="";$("mute-until").value="";if($("sanction-search-name").value.trim().toLowerCase()===minecraft_name.toLowerCase())await searchPlayerSanctions();}
+});
+\n// Website ban management. This records sanctions in Supabase; it does not yet
 // enforce bans inside Aternos until a server-side bridge/plugin is installed.
 async function loadAdminBans(){
  const host=$("admin-bans"); if(!host||!staffRole)return;
