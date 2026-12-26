@@ -138,7 +138,8 @@ async function loadExtendedSettings(){
  if($("setting-max-players"))$("setting-max-players").value=limit.max_players||20;
  if($("setting-season-name"))$("setting-season-name").value=season.name||"Sezonul 01";
  if($("setting-season-reset")&&season.reset_at)$("setting-season-reset").value=new Date(season.reset_at).toISOString().slice(0,16);
- if($("setting-rules"))$("setting-rules").value=rules.text||"";\n if($("rules-content"))$("rules-content").textContent=rules.text||"Respectă jucătorii și staff-ul. Fără cheat-uri, exploit-uri, griefing sau hărțuire. Deciziile staff-ului se contestă prin canalul oficial Discord.";
+ if($("setting-rules"))$("setting-rules").value=rules.text||"";
+ if($("rules-content"))$("rules-content").textContent=rules.text||"Respectă jucătorii și staff-ul. Fără cheat-uri, exploit-uri, griefing sau hărțuire. Deciziile staff-ului se contestă prin canalul oficial Discord.";
 }
 const oldLoadSettings=loadSettings;
 loadSettings=async()=>{await oldLoadSettings();await loadExtendedSettings();};
@@ -205,7 +206,8 @@ $("create-ban")?.addEventListener("click",async()=>{
  $("ban-msg").textContent=error?"Eroare: "+error.message:"Banul a fost salvat în panoul Vapiria.";
  if(!error){$("ban-player").value="";$("ban-reason").value="";$("ban-until").value="";await loadAdminBans();}
 });
-\n// Browser notifications: real-time announcements while this site is open.
+
+// Browser notifications: real-time announcements while this site is open.
 let vapiriaServiceWorker = null;
 let announcementChannel = null;
 const notificationButton = $("enable-notifications");
