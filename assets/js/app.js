@@ -370,6 +370,7 @@ $("submit-trial")?.addEventListener("click",async()=>{
  if(!error){$("trial-proof").value="";if(staffRole)await loadAdminTrials();}
 });
 async function loadAdminTrials(){
+ const tierScoreMinimum={HT1:98,HT2:95,HT3:92,HT4:88,HT5:84,HT6:80,LT1:76,LT2:72,LT3:68,LT4:64,LT5:60,LT6:55};
  const host=$("admin-pvp-trials");if(!host||!staffRole||!supabase)return;
  const {data,error}=await supabase.from("pvp_trials").select("id,minecraft_name,category,requested_tier,proof,status,created_at,score,review_notes").order("created_at",{ascending:false}).limit(50);
  if(error){host.textContent="Nu s-au putut încărca testele: "+error.message;return;}
