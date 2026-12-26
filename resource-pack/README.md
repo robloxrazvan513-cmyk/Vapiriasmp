@@ -1,13 +1,16 @@
 # Vapiria SMP Resource Pack
 
-Target identity: black + electric blue, Minecraft pixel-art styling. Tier palette:
-- HT1/LT1: gold/silver
-- HT2/LT2: blue
-- HT3/LT3: purple
-- HT4/LT4: green
-- HT5/LT5: orange
-- HT6/LT6: gray
+**Build target:** Minecraft Java 1.21.11 (pack format 75).
 
-The initial source pack is being prepared. A valid installable ZIP must include pack.mcmeta and assets/minecraft/textures; the current stage does not claim that a finished pack ZIP exists yet.
+The pack generator creates a valid installable ZIP with:
+- electric-blue diamond sword and mace item textures;
+- Sword, Mace and TNT category icons;
+- 12 HT/LT badge PNGs (HT1–HT6 and LT1–LT6);
+- Vapiria pack icon and pack metadata.
 
-On Aternos, a server resource pack is configured by supplying a publicly reachable ZIP URL and its SHA-1 in server options. Client-side resource packs can also be installed manually.
+## Build
+GitHub Actions runs **Build Vapiria Resource Pack** on changes to this folder. Download the artifact named **Vapiria-Resource-Pack-1.21.11** from the workflow run.
+
+The ZIP contains `pack.mcmeta` at its root. On Android/Java Edition, import or copy the ZIP into the Minecraft resourcepacks folder and enable it in Resource Packs.
+
+This pack is a standalone visual pack. It does not award tiers or sync player stats; the server-side Skript manages tier commands.
