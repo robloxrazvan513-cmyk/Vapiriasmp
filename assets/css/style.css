@@ -132,3 +132,22 @@ footer{background:#02060e;border-top-color:#173552;color:#7892ac}
 #trial-tests .panel{min-width:0}
 #trial-tests select{width:100%;margin-top:7px}
 @media(max-width:680px){.trial-challenge{padding:12px}.trial-rules{gap:9px}}
+
+/* Vapiria responsive application link and Google identity */
+.google-profile{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 10px;border:1px solid rgba(88,174,255,.28);border-radius:999px;background:rgba(9,27,49,.86);max-width:210px}
+.google-profile[hidden]{display:none}
+.google-profile img{width:34px;height:34px;object-fit:cover;border-radius:50%;border:2px solid #48baff;background:#12243a;flex:none}
+.google-profile span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.google-profile b,.google-profile small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.google-profile b{font-size:12px;color:#f2f8ff}.google-profile small{font-size:10px;color:#91aac6;margin-top:3px}
+.external-apply-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 0;padding:18px;border:1px solid rgba(65,174,255,.36);border-radius:16px;background:linear-gradient(110deg,rgba(13,67,113,.45),rgba(7,18,34,.88));box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.external-apply-card[hidden]{display:none}
+.external-apply-card p{margin:5px 0 0}
+.external-apply-card .btn{white-space:nowrap}
+@media(max-width:760px){
+ .topbar{height:auto;min-height:68px;flex-wrap:wrap;gap:8px;padding:10px 14px}
+ .google-profile{order:4;max-width:100%;width:100%;border-radius:12px}
+ .google-profile span{flex:1}
+ .external-apply-card{align-items:stretch;flex-direction:column;padding:15px}
+ .external-apply-card .btn{width:100%;text-align:center;justify-content:center}
+}
