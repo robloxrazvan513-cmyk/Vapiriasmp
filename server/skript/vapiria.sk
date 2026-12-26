@@ -207,6 +207,34 @@ command /ht [<text>] [<text>] [<text>]:
       set {vapiria.tier::%{_key}%::%{_category}%} to {_tier}
       set {vapiria.tier.updated::%{_key}%} to now
       set {vapiria.tier.by::%{_key}%} to name of player
+
+      # Custom font glyph from Vapiria resource pack, rendered by TAB MiniMessage.
+      set {_glyph} to ""
+      if {_tier} is "HT1":
+        set {_glyph} to ""
+      else if {_tier} is "HT2":
+        set {_glyph} to ""
+      else if {_tier} is "HT3":
+        set {_glyph} to ""
+      else if {_tier} is "HT4":
+        set {_glyph} to ""
+      else if {_tier} is "HT5":
+        set {_glyph} to ""
+      else if {_tier} is "HT6":
+        set {_glyph} to ""
+      else if {_tier} is "LT1":
+        set {_glyph} to ""
+      else if {_tier} is "LT2":
+        set {_glyph} to ""
+      else if {_tier} is "LT3":
+        set {_glyph} to ""
+      else if {_tier} is "LT4":
+        set {_glyph} to ""
+      else if {_tier} is "LT5":
+        set {_glyph} to ""
+      else if {_tier} is "LT6":
+        set {_glyph} to ""
+      execute console command "tab player %{_target}% tabprefix <font:vapiria:tiers>%{_glyph}%</font> &r"
       broadcast "&b[Vapiria] &f%{_target}% a primit &b%{_tier}% &f(%{_category}%) de la &b%player%&f."
       stop
 
@@ -221,6 +249,45 @@ command /ht [<text>] [<text>] [<text>]:
       send "&8Ultima modificare: %{vapiria.tier.updated::%{_key}%}%" to player
       send "&8Modificat de: %{vapiria.tier.by::%{_key}%}%" to player
     send "&8&m------------------------------" to player
+
+# Reapply custom badge glyph after join (requires the Vapiria pack on the player's client).
+on join:
+  wait 2 ticks
+  set {_key} to lowercase name of player
+  set {_tier} to {vapiria.tier::%{_key}%::general}
+  if {_tier} is not set:
+    set {_tier} to {vapiria.tier::%{_key}%::sword}
+  if {_tier} is not set:
+    set {_tier} to {vapiria.tier::%{_key}%::mace}
+  if {_tier} is not set:
+    set {_tier} to {vapiria.tier::%{_key}%::tnt}
+  if {_tier} is set:
+    set {_glyph} to ""
+    if {_tier} is "HT1":
+      set {_glyph} to ""
+    else if {_tier} is "HT2":
+      set {_glyph} to ""
+    else if {_tier} is "HT3":
+      set {_glyph} to ""
+    else if {_tier} is "HT4":
+      set {_glyph} to ""
+    else if {_tier} is "HT5":
+      set {_glyph} to ""
+    else if {_tier} is "HT6":
+      set {_glyph} to ""
+    else if {_tier} is "LT1":
+      set {_glyph} to ""
+    else if {_tier} is "LT2":
+      set {_glyph} to ""
+    else if {_tier} is "LT3":
+      set {_glyph} to ""
+    else if {_tier} is "LT4":
+      set {_glyph} to ""
+    else if {_tier} is "LT5":
+      set {_glyph} to ""
+    else if {_tier} is "LT6":
+      set {_glyph} to ""
+    execute console command "tab player %name of player% tabprefix <font:vapiria:tiers>%{_glyph}%</font> &r"
 
 # TODO: Staff permission commands, tier points and category leaderboards,
 # persistent offline reward queue, LiteBans integration, push notices and authenticated site API.
