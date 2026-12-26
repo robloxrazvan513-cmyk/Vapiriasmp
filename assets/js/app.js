@@ -15,6 +15,17 @@ $("copy-ip")?.addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(serverAddress);$("copy-ip").textContent="Copiat!";setTimeout(()=>$("copy-ip").textContent="Copiază IP",1500);}
  catch{$("copy-ip").textContent="Nu s-a putut copia";}
 });
+let rankingCategory="general";
+async function loadRankings(){
+ const host=$("rankings-list");if(!host||!supabase)return;
+ const {data:season}=await supabase.from("seasons").select("id,name").eq("active",true).maybeSingle();
+ if(!season){host.textContent="Nu există un sezon activ.";return;}
+ const {data,error}=await supabase.from("player_stats").select("user_id,points,tier,wins,losses,profiles(minecraft_name)").eq("season_id",season.id).eq("category",rankingCategory).order("points",{ascending:false}).limit(50);
+ if(error){host.textContent="Clasamentele nu s-au putut încărca.";return;}
+ host.innerHTML=data.length?data.map((p,i)=>`<div class="ranking-row"><b>#${i+1}</b><strong>${esc(p.profiles?.minecraft_name||"Player")}</strong><span>${esc(p.tier||"—")}</span><span>${p.points} pct</span><small>${p.wins}W / ${p.losses}L</small></div>`).join(""):"Încă nu există rezultate în această categorie.";
+}
+$("tabs")?.querySelectorAll("button");
+document.querySelectorAll(".tabs button").forEach((b,i)=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rankingCategory=["general","mace","sword","tnt","general"][i]||"general";loadRankings();}));
 async function loadAnnouncements(){
  const host=$("public-announcements"); if(!host||!supabase)return;
  const {data,error}=await supabase.from("announcements").select("id,title,body,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8);
@@ -56,8 +67,8 @@ function renderAuth(){
 if(!SUPABASE_URL.includes("YOUR-PROJECT")&&!SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")){
  supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  const {data}=await supabase.auth.getSession();user=data.session?.user||null;
- supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;staffRole=null;renderAuth();loadAdmin();loadAnnouncements();});
- await loadSettings();await loadAnnouncements();
+ supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;staffRole=null;renderAuth();loadAdmin();loadAnnouncements();loadRankings();});
+ await loadSettings();await loadAnnouncements();await loadRankings();
 }else{$("auth-state").textContent="Configurația Supabase lipsește.";}
 $("login")?.addEventListener("click",async()=>{
  if(!supabase)return alert("Supabase nu este configurat.");
