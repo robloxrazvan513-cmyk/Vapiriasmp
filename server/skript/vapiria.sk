@@ -155,6 +155,73 @@ command /cadou:
     give 3 emeralds to player
     send "&aAi primit cadoul zilnic: &f3 emeralds&a!" to player
 
+
+# HT/LT — administrare locala pe server.
+# /ht Nume                = vezi tier-urile salvate
+# /ht Nume HT1            = seteaza tier general
+# /ht Nume HT1 sword      = seteaza tier pe categorie
+# /ht remove Nume         = sterge toate tier-urile
+# Necesita permisiunea vapiria.ht.admin (operatorii o au implicit).
+
+command /ht [<text>] [<text>] [<text>]:
+  usage: /ht <nume> [HT1-LT6] [sword|mace|tnt] sau /ht remove <nume>
+  trigger:
+    if arg-1 is not set:
+      send "&bVapiria HT/LT &7— &f/ht <nume> pentru profil." to player
+      if player has permission "vapiria.ht.admin":
+        send "&7Setare: &f/ht <nume> <HT1-LT6> [sword|mace|tnt]" to player
+        send "&7Retragere: &f/ht remove <nume>" to player
+      stop
+
+    if arg-1 is "remove":
+      if player does not have permission "vapiria.ht.admin":
+        send "&cNu ai permisiunea vapiria.ht.admin." to player
+        stop
+      if arg-2 is not set:
+        send "&cFolosire: /ht remove <nume>" to player
+        stop
+      set {_target} to arg-2
+      set {_key} to lowercase {_target}
+      delete {vapiria.tier::%{_key}%::*}
+      set {vapiria.tier.updated::%{_key}%} to now
+      broadcast "&b[Vapiria] &fTier-urile lui &b%{_target}% &fau fost retrase de &b%player%&f."
+      stop
+
+    set {_target} to arg-1
+    set {_key} to lowercase {_target}
+
+    if arg-2 is set:
+      if player does not have permission "vapiria.ht.admin":
+        send "&cNu ai permisiunea vapiria.ht.admin." to player
+        stop
+      set {_tier} to uppercase arg-2
+      if {_tier} is not "HT1" and {_tier} is not "HT2" and {_tier} is not "HT3" and {_tier} is not "HT4" and {_tier} is not "HT5" and {_tier} is not "HT6" and {_tier} is not "LT1" and {_tier} is not "LT2" and {_tier} is not "LT3" and {_tier} is not "LT4" and {_tier} is not "LT5" and {_tier} is not "LT6":
+        send "&cTier invalid. Foloseste HT1-HT6 sau LT1-LT6." to player
+        stop
+      set {_category} to "general"
+      if arg-3 is set:
+        set {_category} to lowercase arg-3
+      if {_category} is not "general" and {_category} is not "sword" and {_category} is not "mace" and {_category} is not "tnt":
+        send "&cCategorie invalida. Foloseste general, sword, mace sau tnt." to player
+        stop
+      set {vapiria.tier::%{_key}%::%{_category}%} to {_tier}
+      set {vapiria.tier.updated::%{_key}%} to now
+      set {vapiria.tier.by::%{_key}%} to name of player
+      broadcast "&b[Vapiria] &f%{_target}% a primit &b%{_tier}% &f(%{_category}%) de la &b%player%&f."
+      stop
+
+    send "&8&m------------------------------" to player
+    send "&bVAPIRIA SMP &7— Tier pentru &f%{_target}%" to player
+    loop "general", "sword", "mace", "tnt":
+      if {vapiria.tier::%{_key}%::%loop-value%} is set:
+        send "&7%loop-value%: &b%{vapiria.tier::%{_key}%::%loop-value%}%" to player
+      else:
+        send "&7%loop-value%: &8Fara tier" to player
+    if {vapiria.tier.updated::%{_key}%} is set:
+      send "&8Ultima modificare: %{vapiria.tier.updated::%{_key}%}%" to player
+      send "&8Modificat de: %{vapiria.tier.by::%{_key}%}%" to player
+    send "&8&m------------------------------" to player
+
 # TODO: Staff permission commands, tier points and category leaderboards,
 # persistent offline reward queue, LiteBans integration, push notices and authenticated site API.
 # Never add a Supabase service key or other secret to this file.
