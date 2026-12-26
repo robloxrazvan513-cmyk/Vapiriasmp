@@ -329,7 +329,7 @@ if("Notification" in window&&Notification.permission==="granted"&&localStorage.g
 
 
 // HT/LT competitive trials. The in-game tester is responsible for verifying every task.
-const tierScoreMinimum={HT1:98,HT2:95,HT3:92,HT4:88,HT5:84,HT6:80,LT1:76,LT2:72,LT3:68,LT4:64,LT5:60,LT6:55};
+const tierScoreMinimum={HT1:99,HT2:97,HT3:95,HT4:92,HT5:89,HT6:86,LT1:82,LT2:78,LT3:74,LT4:70,LT5:65,LT6:60};
 function trialTaskList(category,tier){
  const level=tier==="HT1"?5:tier.startsWith("HT")?(tier==="HT2"||tier==="HT3"?4:3):Number(tier.slice(2))<=3?2:1;
  const series=level===5?"10 dueluri; minimum 8 victorii":level===4?"9 dueluri; minimum 7 victorii":level===3?"7 dueluri; minimum 5 victorii":level===2?"5 dueluri; minimum 3 victorii":"3 dueluri; minimum 2 victorii";
@@ -370,7 +370,7 @@ $("submit-trial")?.addEventListener("click",async()=>{
  if(!error){$("trial-proof").value="";if(staffRole)await loadAdminTrials();}
 });
 async function loadAdminTrials(){
- const tierScoreMinimum={HT1:98,HT2:95,HT3:92,HT4:88,HT5:84,HT6:80,LT1:76,LT2:72,LT3:68,LT4:64,LT5:60,LT6:55};
+ const tierScoreMinimum={HT1:99,HT2:97,HT3:95,HT4:92,HT5:89,HT6:86,LT1:82,LT2:78,LT3:74,LT4:70,LT5:65,LT6:60};
  const host=$("admin-pvp-trials");if(!host||!staffRole||!supabase)return;
  const {data,error}=await supabase.from("pvp_trials").select("id,minecraft_name,category,requested_tier,proof,status,created_at,score,review_notes").order("created_at",{ascending:false}).limit(50);
  if(error){host.textContent="Nu s-au putut încărca testele: "+error.message;return;}
