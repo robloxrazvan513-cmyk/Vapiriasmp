@@ -1,16 +1,22 @@
-# Vapiria — Helper Recruitment
+# Vapiria Staff Portal
+Responsive Romanian Helper/Staff recruitment portal.
 
-This repository is replaced with the Vapiria Minecraft Helper recruitment site.
+## Included
+- Google and email/password Firebase Authentication.
+- Role selection, interactive sample quiz, applicant details (Minecraft username, real name, Discord, notification email), score calculation and applicant status.
+- Admin application review UI with approve/reject/delete actions.
+- Firestore security rules based on the trusted Firebase custom claim `admin: true`.
+- Firebase Cloud Messaging service worker scaffold.
 
-## Current state
-The responsive recruitment landing page and sample quiz are in place. The quiz calculates a local preview only. Applications, Google sign-in, admin decisions, notifications and CAPTCHA are **not live yet**.
+## Firebase setup (required before production)
+1. Create a Firebase project and register a Web App. Put its config values in `assets/app.js` and `firebase-messaging-sw.js`.
+2. Enable Authentication → Google and Email/Password.
+3. Create Firestore database and publish `firestore.rules`.
+4. In Firebase Authentication, grant the trusted administrator the custom claim `admin: true` using the Firebase Admin SDK from a secure server environment. Never set admin claims from browser code.
+5. Enable Firebase Cloud Messaging, create a Web Push certificate key and replace `YOUR_FIREBASE_WEB_PUSH_CERTIFICATE_KEY`. Add notification permission handling and save tokens under the authenticated UID.
+6. Enable Firebase App Check with reCAPTCHA Enterprise (or a supported reCAPTCHA provider) and enforce it for Firestore/Auth where supported. The visible checkbox in the demo is NOT a real CAPTCHA and is not security protection.
+7. For admin notifications on new applications and applicant notifications on decisions, deploy a trusted Cloud Function triggered by Firestore create/update events. The client scaffold stores notification tokens; it does not send push notifications itself.
+8. Add email delivery (e.g. Firebase Extension/SendGrid) if you also want email notifications; browser push does not send email.
 
-## Production setup
-1. Create a Supabase project and run `supabase/schema.sql`.
-2. Configure Google OAuth in Supabase Authentication and add the GitHub Pages URL as an allowed redirect.
-3. Set the administrator's trusted email through Supabase Auth `app_metadata.role=admin` using a secure server-side admin process. Never set admin role from the browser or user-editable metadata.
-4. Add server-side CAPTCHA verification (Cloudflare Turnstile or reCAPTCHA) before accepting applications.
-5. Connect a server-side submission endpoint / Supabase Edge Function to validate answers, calculate scores, and insert applications. Do not send correct answers to public clients in production.
-6. Configure email and web-push providers and secrets before enabling notifications.
-
-GitHub Pages: Settings → Pages → Deploy from branch → main / root.
+## Important
+The app currently contains starter questions and a client-side quiz score preview. For production, move answer keys and scoring into a trusted Cloud Function, store questions in Firestore, and implement admin CRUD through that function. Do not rely on client-calculated scores for staff selection. No Firebase credentials or admin account are embedded here.
